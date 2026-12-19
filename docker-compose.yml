@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:17            # official PostgreSQL image, version 17
+    container_name: skyflow-db
+    environment:                  # Postgres creates this database + user on first start
+      POSTGRES_DB: skyflow
+      POSTGRES_USER: skyflow
+      POSTGRES_PASSWORD: skyflow  # fine for local dev only, we'll use real secrets when hosting
+    ports:
+      - "5433:5432"               # your Mac's port 5433 -> the container's port 5432 (5432 is taken by a local PostgreSQL 18 install)
+    volumes:
+      - skyflow-data:/var/lib/postgresql/data   # keeps data even if the container is deleted
+
+volumes:
+  skyflow-data:
