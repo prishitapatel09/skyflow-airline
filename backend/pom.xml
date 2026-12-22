@@ -39,6 +39,12 @@
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
 
+		<!-- Request validation: @NotBlank, @Email, @Size... -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation</artifactId>
+		</dependency>
+
 		<!-- Database: JPA (Java <-> tables), Flyway (migrations), PostgreSQL driver -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

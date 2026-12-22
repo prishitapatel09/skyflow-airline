@@ -22,7 +22,7 @@ public record FlightResponse(
         int availableSeats) {
 
     public record AirportSummary(String code, String city) {
-        static AirportSummary from(Airport airport) {
+        public static AirportSummary from(Airport airport) {
             return new AirportSummary(airport.getCode(), airport.getCity());
         }
     }

@@ -2,10 +2,10 @@ package com.skyflow.api.flight;
 
 import com.skyflow.api.airport.Airport;
 import com.skyflow.api.airport.AirportRepository;
-import org.springframework.http.HttpStatus;
+import com.skyflow.api.common.BadRequestException;
+import com.skyflow.api.common.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -33,8 +33,7 @@ public class FlightService {
         String to = normalize(toCode);
 
         if (from.equals(to)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Origin and destination must be different airports");
+            throw new BadRequestException("Origin and destination must be different airports");
         }
 
         Airport origin = findAirport(from);
@@ -52,8 +51,7 @@ public class FlightService {
 
     private Airport findAirport(String code) {
         return airports.findByCode(code)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Unknown airport code: " + code));
+                .orElseThrow(() -> new NotFoundException("Unknown airport code: " + code));
     }
 
     private static String normalize(String code) {
