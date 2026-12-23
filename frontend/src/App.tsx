@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { getHealth } from './api/skyflow'
 import './App.css'
 
 // The three states the API check can be in. TypeScript won't let us
@@ -16,11 +17,10 @@ function App() {
   const [apiStatus, setApiStatus] = useState<ApiStatus>('checking')
 
   // Runs after the page first appears: ask the backend if it's alive.
-  // "/api/health" goes to Vite (5173), which forwards it to Spring Boot (8080).
+  // getHealth() lives in src/api/skyflow.ts; it handles the URL and errors for us.
   useEffect(() => {
-    fetch('/api/health')
-      .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
-      .then((body: { status: string }) => setApiStatus(body.status === 'UP' ? 'up' : 'down'))
+    getHealth()
+      .then((health) => setApiStatus(health.status === 'UP' ? 'up' : 'down'))
       .catch(() => setApiStatus('down'))
   }, []) // [] = run once, not on every re-render
 
