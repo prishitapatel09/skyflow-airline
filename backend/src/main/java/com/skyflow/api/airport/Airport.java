@@ -43,6 +43,14 @@ public class Airport {
         // JPA needs an empty constructor to create objects from rows
     }
 
+    public Airport(String code, String name, String city, String country, String timeZone) {
+        this.code = code;
+        this.name = name;
+        this.city = city;
+        this.country = country;
+        this.timeZone = timeZone;
+    }
+
     public Long getId() { return id; }
     public String getCode() { return code; }
     public String getName() { return name; }

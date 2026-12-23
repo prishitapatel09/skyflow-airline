@@ -59,6 +59,19 @@ public class Flight {
         // required by JPA
     }
 
+    public Flight(String flightNumber, Airport origin, Airport destination,
+                  Instant departureTime, Instant arrivalTime,
+                  BigDecimal price, int totalSeats, int availableSeats) {
+        this.flightNumber = flightNumber;
+        this.origin = origin;
+        this.destination = destination;
+        this.departureTime = departureTime;
+        this.arrivalTime = arrivalTime;
+        this.price = price;
+        this.totalSeats = totalSeats;
+        this.availableSeats = availableSeats;
+    }
+
     public Long getId() { return id; }
     public String getFlightNumber() { return flightNumber; }
     public Airport getOrigin() { return origin; }
