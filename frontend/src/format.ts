@@ -1,0 +1,62 @@
+// Small helpers that turn API values into text for the screen.
+//
+// Time zones: the API sends flight times in the AIRPORT's local time,
+// e.g. "2027-01-10T08:00:00-05:00" = 8:00 AM in Boston. Airlines always show
+// airport-local times, so we read the date/time straight from the string and
+// never let the browser convert it to the user's own time zone
+// (new Date(iso).toLocaleTimeString() would show 5:00 AM to someone in California).
+
+/** "2027-01-10T08:00:00-05:00" -> "8:00 AM" (airport-local) */
+export function formatTime(iso: string): string {
+  const hours = Number(iso.slice(11, 13))
+  const minutes = iso.slice(14, 16)
+  const suffix = hours < 12 ? 'AM' : 'PM'
+  const hours12 = hours % 12 === 0 ? 12 : hours % 12
+  return `${hours12}:${minutes} ${suffix}`
+}
+
+/** "2027-01-10" (or a full ISO time) -> "Sun, Jan 10, 2027" */
+export function formatDate(isoDate: string): string {
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC', // the date is already local; UTC here just means "don't shift it"
+  }).format(dateOnly(isoDate))
+}
+
+/** How many calendar days after departure the flight lands (red-eye -> 1). */
+export function daysLater(departureIso: string, arrivalIso: string): number {
+  const ms = dateOnly(arrivalIso).getTime() - dateOnly(departureIso).getTime()
+  return Math.round(ms / 86_400_000)
+}
+
+/** 395 -> "6h 35m" */
+export function formatDuration(totalMinutes: number): string {
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
+  if (hours === 0) return `${minutes}m`
+  return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`
+}
+
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
+
+/** 289 -> "$289" */
+export function formatPrice(amount: number): string {
+  return usd.format(amount)
+}
+
+/** Today's date in the user's own time zone, as "YYYY-MM-DD" (for the date picker's minimum). */
+export function todayIsoDate(): string {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+/** The first 10 characters "YYYY-MM-DD" as a Date at midnight UTC. */
+function dateOnly(iso: string): Date {
+  const [year, month, day] = iso.slice(0, 10).split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1, day))
+}
