@@ -39,8 +39,17 @@ public class BookingService {
      * @Transactional = all or nothing. If anything below throws, every change
      * (including the seats taken) is rolled back.
      */
+    /** A guest booking (nobody logged in). */
     @Transactional
     public BookingResponse create(CreateBookingRequest request) {
+        return create(request, null);
+    }
+
+    /**
+     * @param userId the logged-in account to save it under, or null for a guest
+     */
+    @Transactional
+    public BookingResponse create(CreateBookingRequest request, Long userId) {
         Flight flight = flights.findWithAirportsById(request.flightId())
                 .orElseThrow(() -> new NotFoundException("Flight " + request.flightId() + " not found"));
 
@@ -62,6 +71,7 @@ public class BookingService {
 
         Booking booking = new Booking(newReference(), flight,
                 request.contactEmail().trim().toLowerCase(Locale.ROOT), passengers, totalPrice, now);
+        booking.belongTo(userId);
 
         return BookingResponse.from(bookings.save(booking));
     }
@@ -73,8 +83,30 @@ public class BookingService {
 
     @Transactional
     public BookingResponse cancel(String reference, String lastName) {
-        Booking booking = findOwnedBooking(reference, lastName);
+        return cancel(findOwnedBooking(reference, lastName));
+    }
 
+    /** "My bookings": every booking made while logged in to this account. */
+    @Transactional(readOnly = true)
+    public List<BookingResponse> findAllForUser(long userId) {
+        return bookings.findAllByUserIdWithDetails(userId).stream().map(BookingResponse::from).toList();
+    }
+
+    /**
+     * Cancel from "My bookings": no last name needed, the login proves who you are.
+     * Someone else's booking gets the same 404 as one that doesn't exist,
+     * so you can't even tell that it's there.
+     */
+    @Transactional
+    public BookingResponse cancelForUser(String reference, long userId) {
+        String ref = reference.trim().toUpperCase(Locale.ROOT);
+        Booking booking = bookings.findByReferenceWithDetails(ref)
+                .filter(b -> Long.valueOf(userId).equals(b.getUserId()))
+                .orElseThrow(() -> new NotFoundException("No booking " + ref + " in your account"));
+        return cancel(booking);
+    }
+
+    private BookingResponse cancel(Booking booking) {
         if (booking.isCancelled()) {
             throw new ConflictException("Booking " + booking.getReference() + " is already cancelled");
         }

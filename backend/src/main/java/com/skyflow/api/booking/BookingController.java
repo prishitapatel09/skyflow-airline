@@ -1,7 +1,9 @@
 package com.skyflow.api.booking;
 
+import com.skyflow.api.auth.AuthUser;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,6 +16,7 @@ import java.net.URI;
 
 /**
  * POST /api/bookings                         create a booking   -> 201 Created
+ *                                            (saved to your account if you're logged in)
  * GET  /api/bookings/{reference}?lastName=   view a booking
  * POST /api/bookings/{reference}/cancel      cancel a booking (body: {"lastName": "..."})
  */
@@ -28,8 +31,10 @@ public class BookingController {
     }
 
     @PostMapping
-    public ResponseEntity<BookingResponse> create(@Valid @RequestBody CreateBookingRequest request) {
-        BookingResponse booking = bookingService.create(request);
+    public ResponseEntity<BookingResponse> create(@Valid @RequestBody CreateBookingRequest request,
+                                                  @AuthenticationPrincipal AuthUser user) {
+        // user is null for a guest
+        BookingResponse booking = bookingService.create(request, user == null ? null : user.id());
         // 201 Created + a Location header saying where the new booking lives
         return ResponseEntity
                 .created(URI.create("/api/bookings/" + booking.reference()))

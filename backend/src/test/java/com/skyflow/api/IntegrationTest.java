@@ -1,5 +1,7 @@
 package com.skyflow.api;
 
+import com.skyflow.api.auth.LoginThrottle;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -30,6 +32,15 @@ public abstract class IntegrationTest {
 
     @Autowired
     protected JdbcTemplate jdbc;
+
+    @Autowired
+    private LoginThrottle loginThrottle;
+
+    /** Failed-login counts live in memory, not the database, so the SQL reset can't clear them. */
+    @BeforeEach
+    void forgetFailedLogins() {
+        loginThrottle.clear();
+    }
 
     /** Database ids are assigned by PostgreSQL, so look them up instead of guessing. */
     protected long flightId(String flightNumber) {

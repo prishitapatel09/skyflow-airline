@@ -64,6 +64,11 @@ public class Booking {
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
+    // The account that made this booking, or null for a guest booking.
+    // Just the id (not a User object): bookings only need to know WHO, never load the whole account.
+    @Column(name = "user_id")
+    private Long userId;
+
     // One booking -> many passengers. Saving the booking saves its passengers too (cascade).
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")
@@ -95,6 +100,10 @@ public class Booking {
         this.cancelledAt = now;
     }
 
+    public void belongTo(Long userId) {
+        this.userId = userId;
+    }
+
     public boolean isCancelled() {
         return status == BookingStatus.CANCELLED;
     }
@@ -114,5 +123,6 @@ public class Booking {
     public BigDecimal getTotalPrice() { return totalPrice; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getCancelledAt() { return cancelledAt; }
+    public Long getUserId() { return userId; }
     public List<Passenger> getPassengers() { return Collections.unmodifiableList(passengers); }
 }

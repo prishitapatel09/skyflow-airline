@@ -4,6 +4,7 @@
 
 DELETE FROM passengers;
 DELETE FROM bookings;
+DELETE FROM users;
 
 UPDATE flights SET available_seats = CASE flight_number
     WHEN 'SF101' THEN 42
