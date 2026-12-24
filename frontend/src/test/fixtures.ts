@@ -57,6 +57,14 @@ export const confirmedBooking: Booking = {
   contactEmail: 'a***@example.com',
   createdAt: '2026-12-23T18:00:00Z',
   cancelledAt: null,
+  holdExpiresAt: null,
+}
+
+/** What POST /api/bookings returns now: seats held for 10 minutes, waiting for payment. */
+export const heldBooking: Booking = {
+  ...confirmedBooking,
+  status: 'HELD',
+  holdExpiresAt: '2026-12-23T18:10:00Z',
 }
 
 export const cancelledBooking: Booking = {
@@ -65,10 +73,10 @@ export const cancelledBooking: Booking = {
   cancelledAt: '2026-12-23T19:00:00Z',
 }
 
-/** A promise the test resolves when it wants: lets us look at the page "while waiting". */
 /** A logged-in user (what GET /api/auth/me returns). */
 export const ada: User = { id: 1, name: 'Ada Lovelace', email: 'ada@example.com' }
 
+/** A promise the test resolves when it wants: lets us look at the page "while waiting". */
 export function deferred<T>() {
   let resolve!: (value: T) => void
   let reject!: (reason: unknown) => void

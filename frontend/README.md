@@ -22,7 +22,7 @@ cross-origin call.
 | URL | Page |
 |---|---|
 | `/?from=BOS&to=LAX&date=2027-01-10` | Flight search (the search is kept in the URL, so it can be shared) |
-| `/book/{flightId}` | Book a flight |
+| `/book/{flightId}` | Book a flight: passengers → seats held for 10 minutes (countdown) → pay (test mode) → confirmation |
 | `/manage` | Look up or cancel a booking (reference + last name; never put in the URL) |
 | `/login?next=…`, `/signup?next=…` | Log in / create an account, then go to `next` (only paths on this site) |
 | `/my-bookings` | Bookings made while logged in; guests are sent to `/login` |

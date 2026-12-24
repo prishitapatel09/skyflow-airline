@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysLater, formatDate, formatDuration, formatPrice, formatTime } from './format'
+import { daysLater, formatCountdown, formatDate, formatDuration, formatPrice, formatTime } from './format'
 
 describe('flight times stay in the airport’s local time', () => {
   it('runs these tests in Los Angeles (see vite.config.ts)', () => {
@@ -43,5 +43,15 @@ describe('durations and prices', () => {
     expect(formatPrice(249.5)).toBe('$249.50')
     expect(formatPrice(1734)).toBe('$1,734')
     expect(formatPrice(0.1 + 0.2)).toBe('$0.30') // floating-point noise is rounded away
+  })
+})
+
+describe('formatCountdown', () => {
+  it('shows minutes and two-digit seconds, rounding up and never below zero', () => {
+    expect(formatCountdown(600_000)).toBe('10:00')
+    expect(formatCountdown(581_000)).toBe('9:41')
+    expect(formatCountdown(59_001)).toBe('1:00') // 59.001 s left still shows a full second
+    expect(formatCountdown(5_000)).toBe('0:05')
+    expect(formatCountdown(-3_000)).toBe('0:00')
   })
 })

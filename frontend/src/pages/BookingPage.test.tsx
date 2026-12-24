@@ -3,9 +3,9 @@ import type { UserEvent } from '@testing-library/user-event'
 import { Route } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
-import { createBooking, getFlight } from '../api/skyflow'
+import { confirmBooking, createBooking, getFlight } from '../api/skyflow'
 import type { Booking } from '../api/types'
-import { confirmedBooking, deferred, sf101, sf103 } from '../test/fixtures'
+import { confirmedBooking, deferred, heldBooking, sf101, sf103 } from '../test/fixtures'
 import { currentUrl, renderAt } from '../test/render'
 import { BookingRoute } from './BookingRoute'
 
@@ -29,7 +29,7 @@ async function fillForm(user: UserEvent, email = 'ada@example.com') {
   await user.type(screen.getByLabelText('Email (for your confirmation)'), email)
 }
 
-const confirmButton = () => screen.getByRole('button', { name: /Confirm booking/ })
+const confirmButton = () => screen.getByRole('button', { name: /Continue to payment/ })
 
 beforeEach(() => {
   vi.mocked(getFlight).mockResolvedValue(sf101)
@@ -53,7 +53,7 @@ describe('booking page', () => {
 
   it('checks the form in the browser before sending anything', async () => {
     const { user } = renderBooking()
-    await user.click(await screen.findByRole('button', { name: /Confirm booking/ }))
+    await user.click(await screen.findByRole('button', { name: /Continue to payment/ }))
 
     expect(screen.getByLabelText('First name')).toHaveAccessibleDescription('Enter a first name.')
     expect(screen.getByLabelText('Email (for your confirmation)')).toHaveAccessibleDescription(
@@ -76,13 +76,16 @@ describe('booking page', () => {
   })
 
   it('sends the booking and shows the reference from the server', async () => {
-    vi.mocked(createBooking).mockResolvedValue(confirmedBooking)
+    vi.mocked(createBooking).mockResolvedValue(heldBooking)
     const { user } = renderBooking()
     await screen.findByRole('heading', { name: 'Book your flight' })
     await fillForm(user, '  ada@example.com ')
     await user.click(confirmButton())
 
-    expect(await screen.findByText('XS66RJ')).toBeInTheDocument()
+    // Seats held: on to the payment step
+    expect(await screen.findByRole('heading', { name: 'Complete your payment' })).toBeInTheDocument()
+    expect(screen.getByText('XS66RJ')).toBeInTheDocument()
+    expect(document.title).toBe('Complete your payment · Skyflow')
     expect(createBooking).toHaveBeenCalledWith({
       flightId: 6,
       contactEmail: 'ada@example.com', // trimmed
@@ -137,19 +140,35 @@ describe('booking page', () => {
     })
 
     expect(createBooking).toHaveBeenCalledTimes(1)
-    await waitFor(() => expect(button).toHaveTextContent('Booking…'))
+    await waitFor(() => expect(button).toHaveTextContent('Holding seats…'))
     expect(button).toBeDisabled()
 
-    answer.resolve(confirmedBooking)
+    answer.resolve(heldBooking)
     expect(await screen.findByText('XS66RJ')).toBeInTheDocument()
   })
 
-  it('opens Manage booking without putting the last name in the URL', async () => {
-    vi.mocked(createBooking).mockResolvedValue(confirmedBooking)
+  it('pays for the held seats, then shows the confirmation', async () => {
+    vi.mocked(createBooking).mockResolvedValue(heldBooking)
+    vi.mocked(confirmBooking).mockResolvedValue(confirmedBooking)
     const { user } = renderBooking()
     await screen.findByRole('heading', { name: 'Book your flight' })
     await fillForm(user)
     await user.click(confirmButton())
+    await user.click(await screen.findByRole('button', { name: 'Pay $289' }))
+
+    expect(confirmBooking).toHaveBeenCalledWith('XS66RJ', 'Lovelace')
+    expect(await screen.findByText('✓ Booking confirmed')).toBeInTheDocument()
+    expect(document.title).toBe('Booking XS66RJ confirmed · Skyflow')
+  })
+
+  it('opens Manage booking without putting the last name in the URL', async () => {
+    vi.mocked(createBooking).mockResolvedValue(heldBooking)
+    vi.mocked(confirmBooking).mockResolvedValue(confirmedBooking)
+    const { user } = renderBooking()
+    await screen.findByRole('heading', { name: 'Book your flight' })
+    await fillForm(user)
+    await user.click(confirmButton())
+    await user.click(await screen.findByRole('button', { name: 'Pay $289' }))
     await user.click(await screen.findByRole('button', { name: 'Manage this booking' }))
 
     expect(screen.getByText('Manage page')).toBeInTheDocument()

@@ -6,6 +6,7 @@ import { useAuth } from '../auth/authContext'
 import type { Booking, Flight } from '../api/types'
 import { BookingConfirmation } from '../components/BookingConfirmation'
 import { FlightSummary } from '../components/FlightSummary'
+import { PaymentStep } from '../components/PaymentStep'
 import { PassengerFields, TextField } from '../components/PassengerFields'
 import { formatPrice } from '../format'
 import { usePageTitle } from '../usePageTitle'
@@ -25,7 +26,11 @@ type PassengerRow = PassengerFormValues & { id: number }
 
 type FormProblem = { message: string; seatsGone?: boolean }
 
-/** Passenger details -> createBooking() -> confirmation screen. */
+/**
+ * 1. Passenger details -> createBooking(): the seats are HELD for 10 minutes
+ * 2. Payment step (countdown) -> confirmBooking(): CONFIRMED
+ * 3. Confirmation screen
+ */
 export function BookingPage({ flight, onBack, onManage }: Props) {
   const nextRowId = useRef(1)
   const [passengers, setPassengers] = useState<PassengerRow[]>([emptyPassenger(0)])
@@ -36,7 +41,13 @@ export function BookingPage({ flight, onBack, onManage }: Props) {
   const [problem, setProblem] = useState<FormProblem | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [booking, setBooking] = useState<Booking | null>(null)
-  usePageTitle(booking ? `Booking ${booking.reference} confirmed` : `Book ${flight.flightNumber}`)
+  usePageTitle(
+    booking?.status === 'CONFIRMED'
+      ? `Booking ${booking.reference} confirmed`
+      : booking
+        ? 'Complete your payment'
+        : `Book ${flight.flightNumber}`,
+  )
 
   // A ref changes instantly (state only changes on the next render), so it blocks
   // a fast double click from sending the booking twice.
@@ -106,6 +117,19 @@ export function BookingPage({ flight, onBack, onManage }: Props) {
       submittingNow.current = false
       setSubmitting(false)
     }
+  }
+
+  if (booking && booking.status !== 'CONFIRMED') {
+    return (
+      <PaymentStep
+        booking={booking}
+        onPaid={(confirmed) => {
+          setBooking(confirmed)
+          window.scrollTo(0, 0)
+        }}
+        onBack={onBack}
+      />
+    )
   }
 
   if (booking) {
@@ -203,7 +227,7 @@ export function BookingPage({ flight, onBack, onManage }: Props) {
         )}
 
         <button type="submit" className="primary-button confirm-button" disabled={submitting}>
-          {submitting ? 'Booking…' : `Confirm booking · ${formatPrice(total)}`}
+          {submitting ? 'Holding seats…' : `Continue to payment · ${formatPrice(total)}`}
         </button>
       </form>
     </section>

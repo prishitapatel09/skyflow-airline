@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { ApiError, messageOf } from '../api/client'
 import type { Booking } from '../api/types'
+import { formatDateTime } from '../format'
 import { BookingDetails, StatusBadge } from './BookingDetails'
 
 type Props = {
@@ -31,7 +32,7 @@ export function BookingView({ booking, cancel, reload, onChanged, backLabel, onB
   // The button is only offered when cancelling makes sense. The server checks
   // these rules again (and answers 409), because the client can't be trusted.
   const hasDeparted = new Date(booking.flight.departureTime).getTime() <= shownAt
-  const canCancel = booking.status === 'CONFIRMED' && !hasDeparted
+  const canCancel = (booking.status === 'CONFIRMED' || booking.status === 'HELD') && !hasDeparted
 
   async function confirmCancel() {
     if (cancellingNow.current) return // double click: only one cancel request
@@ -90,6 +91,16 @@ export function BookingView({ booking, cancel, reload, onChanged, backLabel, onB
             </p>
           )}
         </div>
+
+        {booking.status === 'HELD' && booking.holdExpiresAt && (
+          <p className="hint">
+            Waiting for payment. If it isn’t paid by {formatDateTime(booking.holdExpiresAt)}, the seats are
+            released.
+          </p>
+        )}
+        {booking.status === 'EXPIRED' && (
+          <p className="hint">This booking wasn’t paid in time, so its seats were released.</p>
+        )}
 
         <BookingDetails booking={booking} />
 

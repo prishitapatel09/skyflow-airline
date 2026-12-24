@@ -903,3 +903,62 @@ button:focus-visible {
 .empty-bookings .hint {
   margin-bottom: 20px;
 }
+
+/* ---------- Seat hold + payment (Phase 7A) ---------- */
+.status-held {
+  background: #fdf3e1;
+  color: #8a5a00;
+}
+
+.status-expired {
+  background: #eef1f4;
+  color: #4a5b6d;
+}
+
+.hold-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+  padding: 14px 18px;
+  border: 1px solid #f3d9a6;
+  border-radius: 12px;
+  background: #fffaf0;
+}
+
+.hold-banner strong {
+  font-variant-numeric: tabular-nums; /* digits keep the same width, so the timer doesn't wiggle */
+  font-size: 1.15rem;
+  color: #8a5a00;
+}
+
+.hold-banner-urgent {
+  border-color: #f0b8b8;
+  background: #fff7f7;
+}
+
+.hold-banner-urgent strong {
+  color: #a32d2d;
+}
+
+.hold-expired {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  text-align: left;
+}
+
+.payment-step .page-title {
+  margin-bottom: 12px;
+}
+
+.payment-buttons {
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 8px;
+}

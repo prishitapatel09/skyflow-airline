@@ -35,11 +35,14 @@ export function BookingDetails({ booking }: { booking: Booking }) {
   )
 }
 
-/** Green "Confirmed" / red "Cancelled" pill. */
+const STATUS_TEXT: Record<Booking['status'], string> = {
+  HELD: '◷ Awaiting payment',
+  CONFIRMED: '✓ Confirmed',
+  CANCELLED: '✕ Cancelled',
+  EXPIRED: '✕ Expired',
+}
+
+/** Coloured pill for the booking status. */
 export function StatusBadge({ status }: { status: Booking['status'] }) {
-  return (
-    <span className={`status-badge status-${status.toLowerCase()}`}>
-      {status === 'CONFIRMED' ? '✓ Confirmed' : '✕ Cancelled'}
-    </span>
-  )
+  return <span className={`status-badge status-${status.toLowerCase()}`}>{STATUS_TEXT[status]}</span>
 }

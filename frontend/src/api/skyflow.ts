@@ -36,6 +36,17 @@ export function getBooking(reference: string, lastName: string): Promise<Booking
   return request<Booking>(`/api/bookings/${encodeURIComponent(reference)}?${query}`)
 }
 
+/**
+ * POST /api/bookings/{reference}/confirm: "pay" for a HELD booking (test mode, no real money).
+ * 409 if the hold has expired. Calling it again for a confirmed booking is harmless.
+ */
+export function confirmBooking(reference: string, lastName: string): Promise<Booking> {
+  return request<Booking>(`/api/bookings/${encodeURIComponent(reference)}/confirm`, {
+    method: 'POST',
+    body: { lastName },
+  })
+}
+
 /** POST /api/bookings/{reference}/cancel: cancel a booking and give the seats back */
 export function cancelBooking(reference: string, lastName: string): Promise<Booking> {
   return request<Booking>(`/api/bookings/${encodeURIComponent(reference)}/cancel`, {

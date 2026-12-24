@@ -34,8 +34,12 @@ export type Flight = {
 
 // ---- Bookings ----
 
-/** BookingStatus.java */
-export type BookingStatus = 'CONFIRMED' | 'CANCELLED'
+/**
+ * BookingStatus.java
+ * HELD: seats taken, waiting for payment until holdExpiresAt
+ * EXPIRED: not paid in time, seats given back
+ */
+export type BookingStatus = 'HELD' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED'
 
 /** PassengerRequest.java: one passenger when creating a booking */
 export type PassengerRequest = {
@@ -70,7 +74,8 @@ export type Booking = {
   totalPrice: number
   contactEmail: string // masked, e.g. "p***@example.com"
   createdAt: string // ISO instant (UTC)
-  cancelledAt: string | null // null while the booking is confirmed
+  cancelledAt: string | null // null unless cancelled
+  holdExpiresAt: string | null // only while HELD: the payment deadline (ISO instant, UTC)
 }
 
 // ---- Accounts ----
