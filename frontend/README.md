@@ -37,6 +37,11 @@ non-`/api` path with `index.html` ("SPA fallback") so that refreshing
 | `src/api/` | Types for the backend's JSON, the fetch helper, one function per endpoint |
 | `src/pages/` | One component per URL |
 | `src/components/` | Smaller pieces the pages are built from |
+| `src/test/` | Test setup, sample data and a render helper; tests sit next to the code as `*.test.ts(x)` |
+
+Tests run in jsdom (a fake browser) with the backend replaced by fakes
+(`vi.mock('../api/skyflow')`), and with the time zone set to Los Angeles to
+prove flight times stay airport-local.
 
 ## Scripts
 
@@ -45,4 +50,6 @@ non-`/api` path with `index.html` ("SPA fallback") so that refreshing
 | `npm run dev` | Dev server with instant reload |
 | `npm run build` | Type-check with TypeScript, then build production files into `dist/` |
 | `npm run lint` | Check the code for common mistakes (oxlint) |
+| `npm test` | Run all frontend tests once (Vitest + React Testing Library, fake backend) |
+| `npm run test:watch` | Re-run tests automatically while you edit |
 | `npm run preview` | Serve the production build locally |

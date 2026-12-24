@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -12,5 +12,14 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:8080',
     },
+  },
+  // Vitest (npm test) reuses this same config
+  test: {
+    environment: 'jsdom', // a fake browser inside Node: no real Chrome needed
+    setupFiles: ['./src/test/setup.ts'],
+    // Pretend the computer is in Los Angeles, so tests prove flight times stay
+    // airport-local (a Boston 8:00 AM flight must not turn into 5:00 AM).
+    env: { TZ: 'America/Los_Angeles' },
+    mockReset: true, // every test starts with fresh fakes
   },
 })

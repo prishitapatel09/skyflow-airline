@@ -63,13 +63,19 @@ type TextFieldProps = {
   autoComplete?: string
 }
 
-/** A labelled input with its error message underneath (linked for screen readers). */
+/**
+ * A labelled input with its error message underneath.
+ * The error sits OUTSIDE the <label> (otherwise a screen reader would read it as
+ * part of the field's name) and is linked to the input with aria-describedby.
+ */
 export function TextField({ label, value, error, onChange, type = 'text', max, autoComplete }: TextFieldProps) {
+  const inputId = useId()
   const errorId = useId()
   return (
-    <label className="field">
-      <span>{label}</span>
+    <div className="field">
+      <label htmlFor={inputId}>{label}</label>
       <input
+        id={inputId}
         type={type}
         value={value}
         max={max}
@@ -83,6 +89,6 @@ export function TextField({ label, value, error, onChange, type = 'text', max, a
           {error}
         </span>
       )}
-    </label>
+    </div>
   )
 }
