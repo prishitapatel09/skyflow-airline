@@ -40,11 +40,13 @@ export function formatDuration(totalMinutes: number): string {
   return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`
 }
 
-const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
+const wholeDollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
+const withCents = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
 
-/** 289 -> "$289" */
+/** 289 -> "$289", 249.5 -> "$249.50", 1734 -> "$1,734" (cents only when there are some) */
 export function formatPrice(amount: number): string {
-  return usd.format(amount)
+  const cents = Math.round(amount * 100)
+  return cents % 100 === 0 ? wholeDollars.format(cents / 100) : withCents.format(cents / 100)
 }
 
 /** Today's date in the user's own time zone, as "YYYY-MM-DD" (for the date picker's minimum). */

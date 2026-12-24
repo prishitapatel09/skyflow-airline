@@ -324,3 +324,239 @@
 .api-status-down .dot {
   background: #e24b4a;
 }
+
+/* ---------- Shared bits ---------- */
+.secondary-button {
+  padding: 8px 16px;
+  border: 1px solid #1f7ae0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1f7ae0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondary-button:hover:not(:disabled) {
+  background: #e8f1fc;
+}
+
+.secondary-button:disabled {
+  border-color: #c8d4e0;
+  color: #9aa9b8;
+  cursor: not-allowed;
+}
+
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #1f7ae0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.hint {
+  color: #6b7c8d;
+  font-size: 0.85rem;
+}
+
+.page-title {
+  margin: 12px 0 12px;
+  font-size: 1.5rem;
+  color: #0b3a66;
+}
+
+.field-error {
+  color: #a32d2d;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.field input[aria-invalid='true'] {
+  border-color: #e24b4a;
+  background: #fffafa;
+}
+
+/* ---------- Flight summary ---------- */
+.flight-summary {
+  padding: 14px 18px;
+  background: #e8f1fc;
+  border-radius: 12px;
+  color: #0b3a66;
+}
+
+.flight-summary-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.flight-summary-top span {
+  color: #4a5b6d;
+  font-size: 0.9rem;
+}
+
+.flight-summary-times {
+  margin-top: 4px;
+  font-size: 0.95rem;
+}
+
+/* ---------- Booking form ---------- */
+.booking-form {
+  margin-top: 20px;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #dbe4ee;
+  border-radius: 16px;
+}
+
+.booking-form h3 {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+  color: #0b3a66;
+}
+
+.booking-form h3:not(:first-child) {
+  margin-top: 24px;
+}
+
+.passenger {
+  margin: 0 0 12px;
+  padding: 12px 16px 16px;
+  border: 1px solid #dbe4ee;
+  border-radius: 12px;
+}
+
+.passenger legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px;
+  font-weight: 600;
+  color: #33475b;
+}
+
+.remove-passenger {
+  font-size: 0.85rem;
+  color: #a32d2d;
+}
+
+.passenger-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.add-passenger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.contact-field {
+  display: flex;
+  max-width: 420px;
+}
+
+.booking-total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #dbe4ee;
+  color: #4a5b6d;
+}
+
+.booking-total strong {
+  font-size: 1.3rem;
+  color: #0b3a66;
+}
+
+.booking-problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.confirm-button {
+  width: 100%;
+  height: 48px;
+  margin-top: 16px;
+  font-size: 1.05rem;
+}
+
+/* ---------- Confirmation ---------- */
+.confirmation {
+  padding: 28px 24px;
+  background: #ffffff;
+  border: 1px solid #dbe4ee;
+  border-radius: 16px;
+  text-align: center;
+}
+
+.confirmation-badge {
+  display: inline-block;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #e6f6ec;
+  color: #1d6b3a;
+  font-weight: 600;
+}
+
+.confirmation-label {
+  margin: 20px 0 4px;
+  font-size: 1rem;
+  font-weight: 400;
+  color: #4a5b6d;
+}
+
+.confirmation-reference {
+  margin: 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 2.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #0b3a66;
+}
+
+.confirmation .hint {
+  margin: 4px 0 20px;
+}
+
+.confirmation .flight-summary {
+  text-align: left;
+}
+
+.confirmation-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 20px 0 24px;
+  text-align: left;
+}
+
+.confirmation-details dt {
+  color: #6b7c8d;
+}
+
+.confirmation-details dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}

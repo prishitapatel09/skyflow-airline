@@ -18,15 +18,23 @@ type SearchState =
   | { status: 'empty'; criteria: SearchCriteria }
   | { status: 'error'; message: string }
 
+type Props = {
+  /** Called when the user clicks Select on a flight (App then shows the booking page). */
+  onSelectFlight: (flight: Flight) => void
+  /** App bumps this number to ask for the last search to run again (fresh seat counts). */
+  refreshKey: number
+}
+
 /** The search page: owns the state and the API calls; the components just display. */
-export function SearchPage() {
+export function SearchPage({ onSelectFlight, refreshKey }: Props) {
   const [airports, setAirports] = useState<Airport[]>([])
   const [airportsError, setAirportsError] = useState<string | null>(null)
   const [state, setState] = useState<SearchState>({ status: 'idle' })
-  const [selected, setSelected] = useState<Flight | null>(null)
 
   // Counts searches, so an older, slower answer can't overwrite a newer one.
   const latestSearch = useRef(0)
+  // The last search, so it can be repeated when the user comes back from booking.
+  const lastCriteria = useRef<SearchCriteria | null>(null)
 
   // Load the airports for the dropdowns once, when the page first appears.
   useEffect(() => {
@@ -35,9 +43,16 @@ export function SearchPage() {
       .catch((error: unknown) => setAirportsError(messageOf(error)))
   }, [])
 
+  // Coming back from the booking page: search again so seat counts are up to date.
+  useEffect(() => {
+    if (refreshKey > 0 && lastCriteria.current) {
+      void handleSearch(lastCriteria.current)
+    }
+  }, [refreshKey]) // eslint-disable-line react-hooks/exhaustive-deps -- only re-run when App asks
+
   async function handleSearch(criteria: SearchCriteria) {
     const searchId = ++latestSearch.current
-    setSelected(null)
+    lastCriteria.current = criteria
     setState({ status: 'loading' })
     try {
       const flights = await searchFlights(criteria.from, criteria.to, criteria.date)
@@ -94,13 +109,7 @@ export function SearchPage() {
               </span>
             </h2>
 
-            {selected && (
-              <p className="notice notice-info">
-                You picked {selected.flightNumber}. Booking it arrives in Step 5.4.
-              </p>
-            )}
-
-            <FlightList flights={state.flights} onSelect={setSelected} />
+            <FlightList flights={state.flights} onSelect={onSelectFlight} />
           </>
         )}
       </div>
