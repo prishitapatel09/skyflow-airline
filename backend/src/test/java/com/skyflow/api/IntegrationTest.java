@@ -18,10 +18,12 @@ import org.springframework.test.web.servlet.MockMvc;
  * - TestcontainersConfiguration: the temporary PostgreSQL (Step 4.1)
  * - FixedClockConfiguration: "now" is always 2026-12-22 12:00 UTC
  * - @Sql: resets the data before every test
+ * - the hold expiry job is off: tests call BookingService.expireOverdueHolds themselves,
+ *   at exact moments, instead of a timer firing at random points mid-test
  *
  * Every class that extends this shares ONE running app and ONE database container.
  */
-@SpringBootTest
+@SpringBootTest(properties = "skyflow.booking.expiry-job.enabled=false")
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, FixedClockConfiguration.class})
 @Sql(scripts = "/reset-test-data.sql", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)

@@ -14,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -60,7 +61,7 @@ class BookingServiceTest {
 
     private BookingService serviceAt(Instant now) {
         // Constructor injection pays off: no Spring needed, just pass in the fakes
-        return new BookingService(bookings, flights, Clock.fixed(now, ZoneOffset.UTC));
+        return new BookingService(bookings, flights, Clock.fixed(now, ZoneOffset.UTC), Duration.ofMinutes(10));
     }
 
     private static CreateBookingRequest twoPassengerRequest(Long flightId, String email) {
@@ -73,7 +74,7 @@ class BookingServiceTest {
         return new Booking("ABC234", sf101, "p@example.com",
                 List.of(new Passenger("Prishita", "Patel", LocalDate.of(2002, 5, 14)),
                         new Passenger("Asha", "Patel", LocalDate.of(1975, 9, 2))),
-                new BigDecimal("578.00"), BEFORE_DEPARTURE.minusSeconds(86_400));
+                new BigDecimal("578.00"), BEFORE_DEPARTURE.minusSeconds(86_400), BEFORE_DEPARTURE.plusSeconds(600));
     }
 
     // ---------- create ----------
@@ -90,7 +91,8 @@ class BookingServiceTest {
         BookingResponse response = service.create(twoPassengerRequest(6L, "  Prishita@Example.COM "));
 
         // Assert: the response
-        assertThat(response.status()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(response.status()).isEqualTo(BookingStatus.HELD);
+        assertThat(response.holdExpiresAt()).isEqualTo(BEFORE_DEPARTURE.plus(Duration.ofMinutes(10)));
         assertThat(response.totalPrice()).isEqualByComparingTo("578.00"); // 2 x 289.00
         assertThat(response.passengerCount()).isEqualTo(2);
         assertThat(response.reference()).matches("[A-HJ-NP-Z2-9]{6}"); // 6 chars, no 0/O/1/I

@@ -31,7 +31,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * port and sends real HTTP requests from many threads at once, like real users.
  * Race conditions depend on timing, so each scenario is repeated.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "skyflow.booking.expiry-job.enabled=false")
 @Import({TestcontainersConfiguration.class, FixedClockConfiguration.class})
 @Sql(scripts = "/reset-test-data.sql", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
 class ConcurrencyTest {
@@ -128,7 +129,7 @@ class ConcurrencyTest {
         return jdbc.queryForObject("""
                 SELECT COALESCE(SUM(b.passenger_count), 0) FROM bookings b
                 JOIN flights f ON f.id = b.flight_id
-                WHERE f.flight_number = ? AND b.status = 'CONFIRMED'
+                WHERE f.flight_number = ? AND b.status IN ('HELD', 'CONFIRMED')
                 """, Integer.class, flightNumber);
     }
 }

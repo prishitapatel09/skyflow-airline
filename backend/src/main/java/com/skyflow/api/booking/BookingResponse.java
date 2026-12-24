@@ -22,7 +22,8 @@ public record BookingResponse(
         BigDecimal totalPrice,
         String contactEmail,
         Instant createdAt,
-        Instant cancelledAt) {
+        Instant cancelledAt,
+        Instant holdExpiresAt) { // only while HELD: the payment deadline
 
     public record FlightSummary(
             String flightNumber,
@@ -56,7 +57,8 @@ public record BookingResponse(
                 booking.getTotalPrice(),
                 maskEmail(booking.getContactEmail()),
                 booking.getCreatedAt(),
-                booking.getCancelledAt());
+                booking.getCancelledAt(),
+                booking.getStatus() == BookingStatus.HELD ? booking.getHoldExpiresAt() : null);
     }
 
     // "prishita@example.com" -> "p***@example.com"

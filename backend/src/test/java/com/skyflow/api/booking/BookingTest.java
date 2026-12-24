@@ -21,16 +21,18 @@ class BookingTest {
         return new Booking("ABC234", TestData.sf101(), "p@example.com",
                 List.of(new Passenger("Prishita", "Patel", LocalDate.of(2002, 5, 14)),
                         new Passenger("Asha", "Patel", LocalDate.of(1975, 9, 2))),
-                new BigDecimal("578.00"), NOW);
+                new BigDecimal("578.00"), NOW, NOW.plusSeconds(600));
     }
 
     @Test
-    void newBookingStartsConfirmedWithItsPassengerCount() {
+    void newBookingStartsHeldWithItsPassengerCount() {
         // Act
         Booking booking = patelFamilyBooking();
 
         // Assert
-        assertThat(booking.getStatus()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(booking.getStatus()).isEqualTo(BookingStatus.HELD);
+        assertThat(booking.isHoldActive(NOW)).isTrue();
+        assertThat(booking.isHoldActive(NOW.plusSeconds(600))).isFalse(); // the deadline itself is too late
         assertThat(booking.getPassengerCount()).isEqualTo(2);
         assertThat(booking.isCancelled()).isFalse();
         assertThat(booking.getCancelledAt()).isNull();

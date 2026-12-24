@@ -64,6 +64,10 @@ public class Booking {
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
+    // While HELD: the payment deadline. After that the seats go back on sale.
+    @Column(name = "hold_expires_at")
+    private Instant holdExpiresAt;
+
     // The account that made this booking, or null for a guest booking.
     // Just the id (not a User object): bookings only need to know WHO, never load the whole account.
     @Column(name = "user_id")
@@ -78,14 +82,16 @@ public class Booking {
         // required by JPA
     }
 
+    /** A new booking starts HELD: its seats are taken, and it must be paid before holdExpiresAt. */
     public Booking(String reference, Flight flight, String contactEmail,
-                   List<Passenger> passengers, BigDecimal totalPrice, Instant createdAt) {
+                   List<Passenger> passengers, BigDecimal totalPrice, Instant createdAt, Instant holdExpiresAt) {
         this.reference = reference;
         this.flight = flight;
         this.contactEmail = contactEmail;
         this.totalPrice = totalPrice;
         this.createdAt = createdAt;
-        this.status = BookingStatus.CONFIRMED;
+        this.status = BookingStatus.HELD;
+        this.holdExpiresAt = holdExpiresAt;
         passengers.forEach(this::addPassenger);
         this.passengerCount = this.passengers.size();
     }
@@ -93,6 +99,21 @@ public class Booking {
     private void addPassenger(Passenger passenger) {
         passenger.setBooking(this);
         passengers.add(passenger);
+    }
+
+    /** Still held, and the deadline hasn't passed yet? */
+    public boolean isHoldActive(Instant now) {
+        return status == BookingStatus.HELD && now.isBefore(holdExpiresAt);
+    }
+
+    /** Paid in time. The caller checks isHoldActive first (under a row lock). */
+    public void confirm() {
+        this.status = BookingStatus.CONFIRMED;
+    }
+
+    /** Not paid in time. The caller gives the seats back. */
+    public void expire() {
+        this.status = BookingStatus.EXPIRED;
     }
 
     public void cancel(Instant now) {
@@ -106,6 +127,10 @@ public class Booking {
 
     public boolean isCancelled() {
         return status == BookingStatus.CANCELLED;
+    }
+
+    public boolean isExpired() {
+        return status == BookingStatus.EXPIRED;
     }
 
     public boolean hasPassengerWithLastName(String lastName) {
@@ -124,5 +149,6 @@ public class Booking {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getCancelledAt() { return cancelledAt; }
     public Long getUserId() { return userId; }
+    public Instant getHoldExpiresAt() { return holdExpiresAt; }
     public List<Passenger> getPassengers() { return Collections.unmodifiableList(passengers); }
 }

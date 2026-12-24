@@ -58,7 +58,8 @@ class BookingApiTest extends IntegrationTest {
                         .content(twoPatelsOn("SF101")))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", matchesPattern("/api/bookings/[A-HJ-NP-Z2-9]{6}")))
-                .andExpect(jsonPath("$.status").value("CONFIRMED"))
+                .andExpect(jsonPath("$.status").value("HELD"))                       // waiting for payment
+                .andExpect(jsonPath("$.holdExpiresAt").value("2026-12-22T12:10:00Z")) // 10 minutes
                 .andExpect(jsonPath("$.flight.flightNumber").value("SF101"))
                 .andExpect(jsonPath("$.passengerCount").value(2))
                 .andExpect(jsonPath("$.totalPrice").value(578.00))
