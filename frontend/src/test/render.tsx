@@ -4,6 +4,7 @@ import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter, Routes, useLocation } from 'react-router'
+import App from '../App'
 
 type Entry = string | { pathname: string; search?: string; state?: unknown }
 
@@ -16,6 +17,18 @@ export function renderAt(entry: Entry, routes: ReactNode) {
   const result = render(
     <MemoryRouter initialEntries={[entry]}>
       <Routes>{routes}</Routes>
+      <CurrentUrl />
+    </MemoryRouter>,
+  )
+  return { user, ...result }
+}
+
+/** Render the WHOLE app (header, login state, every route) at a URL. */
+export function renderApp(entry: Entry) {
+  const user = userEvent.setup()
+  const result = render(
+    <MemoryRouter initialEntries={[entry]}>
+      <App />
       <CurrentUrl />
     </MemoryRouter>,
   )

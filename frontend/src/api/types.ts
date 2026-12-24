@@ -73,6 +73,28 @@ export type Booking = {
   cancelledAt: string | null // null while the booking is confirmed
 }
 
+// ---- Accounts ----
+
+/** UserResponse.java: who is logged in (never the password or its hash) */
+export type User = {
+  id: number
+  name: string
+  email: string
+}
+
+/** RegisterRequest.java: body of POST /api/auth/register */
+export type RegisterRequest = {
+  name: string
+  email: string
+  password: string
+}
+
+/** LoginRequest.java: body of POST /api/auth/login */
+export type LoginRequest = {
+  email: string
+  password: string
+}
+
 // ---- Health & errors ----
 
 /** HealthController.HealthResponse: GET /api/health */

@@ -14,6 +14,11 @@ function renderSearch(url: string) {
   return renderAt(url, <Route path="/" element={<SearchPage />} />)
 }
 
+/** The dropdowns appear before the airport list arrives, so wait for the options themselves. */
+async function airportsLoaded() {
+  await within(await screen.findByLabelText('From')).findByRole('option', { name: /BOS/ })
+}
+
 beforeEach(() => {
   vi.mocked(getAirports).mockResolvedValue(airports)
 })
@@ -36,7 +41,8 @@ describe('search page', () => {
     vi.mocked(searchFlights).mockResolvedValue([sf101])
     const { user } = renderSearch('/')
 
-    await user.selectOptions(await screen.findByLabelText('From'), 'BOS')
+    await airportsLoaded()
+    await user.selectOptions(screen.getByLabelText('From'), 'BOS')
     await user.selectOptions(screen.getByLabelText('To'), 'LAX')
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2027-01-10' } })
     await user.click(screen.getByRole('button', { name: 'Search' }))
@@ -47,7 +53,8 @@ describe('search page', () => {
 
   it('stops a search from and to the same airport without asking the server', async () => {
     const { user } = renderSearch('/')
-    await user.selectOptions(await screen.findByLabelText('From'), 'BOS')
+    await airportsLoaded()
+    await user.selectOptions(screen.getByLabelText('From'), 'BOS')
     await user.selectOptions(screen.getByLabelText('To'), 'BOS')
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2027-01-10' } })
     await user.click(screen.getByRole('button', { name: 'Search' }))
@@ -58,7 +65,8 @@ describe('search page', () => {
 
   it('swaps From and To', async () => {
     const { user } = renderSearch('/')
-    await user.selectOptions(await screen.findByLabelText('From'), 'BOS')
+    await airportsLoaded()
+    await user.selectOptions(screen.getByLabelText('From'), 'BOS')
     await user.selectOptions(screen.getByLabelText('To'), 'LAX')
     await user.click(screen.getByRole('button', { name: 'Swap from and to' }))
 

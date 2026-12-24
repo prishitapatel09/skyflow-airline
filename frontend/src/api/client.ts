@@ -43,6 +43,8 @@ export async function request<T>(path: string, options: { method?: string; body?
     throw await toApiError(response)
   }
 
+  // 204 No Content (e.g. logout) has no body to read
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
 
@@ -64,4 +66,9 @@ async function toApiError(response: Response): Promise<ApiError> {
   }
   const message = problem.detail ?? problem.title ?? `Request failed (${response.status})`
   return new ApiError(response.status, message, problem.errors ?? {})
+}
+
+/** The text to show for any error: the server's message, or a general one. */
+export function messageOf(error: unknown): string {
+  return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.'
 }

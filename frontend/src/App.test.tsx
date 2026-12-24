@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getAirports, getFlight, getHealth } from './api/skyflow'
+import { ApiError } from './api/client'
+import { getAirports, getFlight, getHealth, getMe } from './api/skyflow'
 import App from './App'
 import { airports } from './test/fixtures'
 
@@ -18,6 +19,7 @@ function renderAppAt(url: string) {
 beforeEach(() => {
   vi.mocked(getHealth).mockResolvedValue({ status: 'UP', service: 'skyflow-api' })
   vi.mocked(getAirports).mockResolvedValue(airports)
+  vi.mocked(getMe).mockRejectedValue(new ApiError(401, 'Please log in to continue')) // a guest
 })
 
 describe('app routes', () => {

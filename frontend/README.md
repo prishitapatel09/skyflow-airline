@@ -24,6 +24,8 @@ cross-origin call.
 | `/?from=BOS&to=LAX&date=2027-01-10` | Flight search (the search is kept in the URL, so it can be shared) |
 | `/book/{flightId}` | Book a flight |
 | `/manage` | Look up or cancel a booking (reference + last name; never put in the URL) |
+| `/login?next=…`, `/signup?next=…` | Log in / create an account, then go to `next` (only paths on this site) |
+| `/my-bookings` | Bookings made while logged in; guests are sent to `/login` |
 | anything else | Page not found |
 
 This is a single-page app: when it is hosted, the server must answer every
@@ -35,6 +37,7 @@ non-`/api` path with `index.html` ("SPA fallback") so that refreshing
 | Folder | What's in it |
 |---|---|
 | `src/api/` | Types for the backend's JSON, the fetch helper, one function per endpoint |
+| `src/auth/` | Who is logged in (`useAuth()`), and the safe `?next=` check |
 | `src/pages/` | One component per URL |
 | `src/components/` | Smaller pieces the pages are built from |
 | `src/test/` | Test setup, sample data and a render helper; tests sit next to the code as `*.test.ts(x)` |
@@ -42,6 +45,10 @@ non-`/api` path with `index.html` ("SPA fallback") so that refreshing
 Tests run in jsdom (a fake browser) with the backend replaced by fakes
 (`vi.mock('../api/skyflow')`), and with the time zone set to Los Angeles to
 prove flight times stay airport-local.
+
+Logging in: the backend puts the login token (a JWT) in an HttpOnly cookie,
+so this code never sees or stores it. On startup the app asks
+`GET /api/auth/me` who is logged in.
 
 ## Scripts
 

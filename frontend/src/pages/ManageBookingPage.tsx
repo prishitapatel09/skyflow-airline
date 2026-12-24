@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router'
-import { ApiError } from '../api/client'
+import { messageOf } from '../api/client'
 import { cancelBooking, getBooking } from '../api/skyflow'
 import type { Booking } from '../api/types'
-import { BookingDetails, StatusBadge } from '../components/BookingDetails'
+import { BookingView } from '../components/BookingView'
 import { TextField } from '../components/PassengerFields'
 import { usePageTitle } from '../usePageTitle'
 import type { FieldErrors } from '../validation'
@@ -22,7 +22,6 @@ type Props = {
   initialLookup: BookingLookup | null
 }
 
-/** Find a booking by reference + last name, see it, and cancel it. */
 /**
  * /manage. Coming from the confirmation screen, the reference + last name arrive
  * as router "state": kept in memory for this tab, never shown in the address bar.
@@ -105,9 +104,11 @@ export function ManageBookingPage({ initialLookup }: Props) {
     return (
       <BookingView
         booking={state.booking}
-        lastName={state.lastName}
+        cancel={() => cancelBooking(state.booking.reference, state.lastName)}
+        reload={() => getBooking(state.booking.reference, state.lastName)}
         onChanged={(booking) => setState({ ...state, booking })}
-        onStartOver={startOver}
+        backLabel="← Find another booking"
+        onBack={startOver}
       />
     )
   }
@@ -146,122 +147,4 @@ export function ManageBookingPage({ initialLookup }: Props) {
       )}
     </section>
   )
-}
-
-type BookingViewProps = {
-  booking: Booking
-  lastName: string
-  onChanged: (booking: Booking) => void
-  onStartOver: () => void
-}
-
-/** A found booking, with the cancel button and its "are you sure?" step. */
-function BookingView({ booking, lastName, onChanged, onStartOver }: BookingViewProps) {
-  const [confirming, setConfirming] = useState(false)
-  const [cancelling, setCancelling] = useState(false)
-  const [problem, setProblem] = useState<string | null>(null)
-  const [justCancelled, setJustCancelled] = useState(false)
-  const cancellingNow = useRef(false)
-  // Read the clock once, when this booking is shown (not on every re-render)
-  const [shownAt] = useState(() => Date.now())
-
-  // The button is only offered when cancelling makes sense. The server checks
-  // these rules again (and answers 409), because the client can't be trusted.
-  const hasDeparted = new Date(booking.flight.departureTime).getTime() <= shownAt
-  const canCancel = booking.status === 'CONFIRMED' && !hasDeparted
-
-  async function cancel() {
-    if (cancellingNow.current) return // double click: only one cancel request
-    cancellingNow.current = true
-    setCancelling(true)
-    setProblem(null)
-    try {
-      // "Pessimistic" update: wait for the server, then show ITS answer
-      // (status + cancel time), instead of flipping the badge ourselves first.
-      const updated = await cancelBooking(booking.reference, lastName)
-      onChanged(updated)
-      setJustCancelled(true)
-    } catch (error) {
-      setProblem(messageOf(error))
-      if (error instanceof ApiError && error.status === 409) {
-        // The server says it can't be cancelled (e.g. already cancelled elsewhere):
-        // reload the booking so the page shows the real, current state.
-        try {
-          onChanged(await getBooking(booking.reference, lastName))
-        } catch {
-          // keep showing what we have; the message above already explains
-        }
-      }
-    } finally {
-      cancellingNow.current = false
-      setCancelling(false)
-      setConfirming(false)
-    }
-  }
-
-  return (
-    <section className="manage-page" aria-labelledby="booking-view-title">
-      <button type="button" className="link-button" onClick={onStartOver}>
-        ← Find another booking
-      </button>
-
-      <div className="booking-view">
-        <div className="booking-view-header">
-          <div>
-            <span className="hint">Booking reference</span>
-            <h2 id="booking-view-title" className="booking-view-reference">
-              {booking.reference}
-            </h2>
-          </div>
-          <StatusBadge status={booking.status} />
-        </div>
-
-        <div aria-live="polite">
-          {justCancelled && (
-            <p className="notice notice-info">
-              Your booking is cancelled and the seats have been released.
-            </p>
-          )}
-          {problem && (
-            <p className="notice notice-error" role="alert">
-              {problem}
-            </p>
-          )}
-        </div>
-
-        <BookingDetails booking={booking} />
-
-        {canCancel && !confirming && (
-          <button type="button" className="danger-button" onClick={() => setConfirming(true)}>
-            Cancel booking
-          </button>
-        )}
-
-        {canCancel && confirming && (
-          <div className="cancel-confirm" role="alertdialog" aria-labelledby="cancel-confirm-text">
-            <p id="cancel-confirm-text">
-              <strong>Cancel booking {booking.reference}?</strong> This can’t be undone, and the seats go back on
-              sale right away.
-            </p>
-            <div className="button-row">
-              <button type="button" className="secondary-button" onClick={() => setConfirming(false)} disabled={cancelling}>
-                Keep booking
-              </button>
-              <button type="button" className="danger-button" onClick={cancel} disabled={cancelling}>
-                {cancelling ? 'Cancelling…' : 'Yes, cancel'}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {booking.status === 'CONFIRMED' && hasDeparted && (
-          <p className="hint">This flight has already departed, so the booking can’t be cancelled.</p>
-        )}
-      </div>
-    </section>
-  )
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.'
 }

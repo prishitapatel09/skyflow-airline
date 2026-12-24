@@ -1,6 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { ApiError } from '../api/client'
 import { createBooking } from '../api/skyflow'
+import { useAuth } from '../auth/authContext'
 import type { Booking, Flight } from '../api/types'
 import { BookingConfirmation } from '../components/BookingConfirmation'
 import { FlightSummary } from '../components/FlightSummary'
@@ -27,7 +29,9 @@ type FormProblem = { message: string; seatsGone?: boolean }
 export function BookingPage({ flight, onBack, onManage }: Props) {
   const nextRowId = useRef(1)
   const [passengers, setPassengers] = useState<PassengerRow[]>([emptyPassenger(0)])
-  const [contactEmail, setContactEmail] = useState('')
+  const { user } = useAuth()
+  // Logged in: start with the account's email (it can still be changed)
+  const [contactEmail, setContactEmail] = useState(user?.email ?? '')
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [problem, setProblem] = useState<FormProblem | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -170,6 +174,14 @@ export function BookingPage({ flight, onBack, onManage }: Props) {
             autoComplete="email"
           />
         </div>
+        {user ? (
+          <p className="hint account-note">This booking will be saved to your account (My bookings).</p>
+        ) : (
+          <p className="hint account-note">
+            Booking as a guest. <Link to={`/login?next=${encodeURIComponent(`/book/${flight.id}`)}`}>Log in</Link>{' '}
+            to keep your bookings in one place.
+          </p>
+        )}
 
         <div className="booking-total" aria-live="polite">
           <span>

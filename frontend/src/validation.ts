@@ -21,6 +21,11 @@ export type FieldErrors = Record<string, string>
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+/** A light "looks like an email" check. The backend has the final say. */
+export function isEmail(value: string): boolean {
+  return EMAIL_PATTERN.test(value.trim())
+}
+
 export function validateBooking(contactEmail: string, passengers: PassengerFormValues[]): FieldErrors {
   const errors: FieldErrors = {}
 

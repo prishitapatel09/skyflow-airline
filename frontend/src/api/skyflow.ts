@@ -1,5 +1,5 @@
 import { request } from './client'
-import type { Airport, Booking, CreateBookingRequest, Flight, Health } from './types'
+import type { Airport, Booking, CreateBookingRequest, Flight, Health, LoginRequest, RegisterRequest, User } from './types'
 
 // One function per backend endpoint. Pages import these and never
 // write URLs or fetch() themselves.
@@ -42,4 +42,38 @@ export function cancelBooking(reference: string, lastName: string): Promise<Book
     method: 'POST',
     body: { lastName },
   })
+}
+
+// ---- Accounts ----
+// The login "key card" (a JWT) travels in an HttpOnly cookie. The browser stores it
+// and sends it back by itself; our JavaScript never sees it (that's the point).
+
+/** POST /api/auth/register: make an account and log in (sets the cookie) */
+export function register(details: RegisterRequest): Promise<User> {
+  return request<User>('/api/auth/register', { method: 'POST', body: details })
+}
+
+/** POST /api/auth/login: 401 if the email or password is wrong, 429 after too many tries */
+export function login(details: LoginRequest): Promise<User> {
+  return request<User>('/api/auth/login', { method: 'POST', body: details })
+}
+
+/** POST /api/auth/logout: the server tells the browser to delete the cookie */
+export function logout(): Promise<void> {
+  return request<void>('/api/auth/logout', { method: 'POST' })
+}
+
+/** GET /api/auth/me: who am I? 401 if not logged in (or the login expired) */
+export function getMe(): Promise<User> {
+  return request<User>('/api/auth/me')
+}
+
+/** GET /api/me/bookings: bookings made while logged in, newest first */
+export function getMyBookings(): Promise<Booking[]> {
+  return request<Booking[]>('/api/me/bookings')
+}
+
+/** POST /api/me/bookings/{reference}/cancel: no last name needed, the login proves it's yours */
+export function cancelMyBooking(reference: string): Promise<Booking> {
+  return request<Booking>(`/api/me/bookings/${encodeURIComponent(reference)}/cancel`, { method: 'POST' })
 }

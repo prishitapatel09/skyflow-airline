@@ -1,5 +1,5 @@
 // Sample data shaped exactly like the backend's JSON (same values as the seed data).
-import type { Airport, Booking, Flight } from '../api/types'
+import type { Airport, Booking, Flight, User } from '../api/types'
 
 export const airports: Airport[] = [
   { code: 'BOS', name: 'Boston Logan International', city: 'Boston', country: 'USA', timeZone: 'America/New_York' },
@@ -66,6 +66,9 @@ export const cancelledBooking: Booking = {
 }
 
 /** A promise the test resolves when it wants: lets us look at the page "while waiting". */
+/** A logged-in user (what GET /api/auth/me returns). */
+export const ada: User = { id: 1, name: 'Ada Lovelace', email: 'ada@example.com' }
+
 export function deferred<T>() {
   let resolve!: (value: T) => void
   let reject!: (reason: unknown) => void
