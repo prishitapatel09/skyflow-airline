@@ -2,19 +2,24 @@ import { useState } from 'react'
 import type { Flight } from './api/types'
 import { ApiStatusBadge } from './components/ApiStatusBadge'
 import { BookingPage } from './pages/BookingPage'
+import { ManageBookingPage, type BookingLookup } from './pages/ManageBookingPage'
 import { SearchPage } from './pages/SearchPage'
 import './App.css'
 
+type View = 'search' | 'manage'
+
 /**
- * The app shell: header, the current screen, footer.
+ * The app shell: header with tabs, the current screen, footer.
  *
- * "Lifting state up": the search page and the booking page are siblings, so the
- * selected flight lives here in their parent. No flight selected -> search;
- * a flight selected -> booking. (Real page URLs come in Step 5.6.)
+ * "Lifting state up": the screens are siblings, so what they share lives here
+ * in their parent: which tab is open and which flight is selected.
+ * (Real page URLs come in Step 5.6.)
  */
 function App() {
+  const [view, setView] = useState<View>('search')
   const [selectedFlight, setSelectedFlight] = useState<Flight | null>(null)
   const [searchRefresh, setSearchRefresh] = useState(0)
+  const [manageLookup, setManageLookup] = useState<BookingLookup | null>(null)
 
   function selectFlight(flight: Flight) {
     setSelectedFlight(flight)
@@ -27,6 +32,18 @@ function App() {
     window.scrollTo(0, 0)
   }
 
+  function showTab(next: View) {
+    if (next === 'manage') setManageLookup(null) // the tab opens an empty lookup form
+    setView(next)
+  }
+
+  /** From the confirmation screen: open Manage booking with this booking already looked up. */
+  function manageBooking(lookup: BookingLookup) {
+    backToSearch() // the search tab goes back to the (refreshed) results
+    setManageLookup(lookup)
+    setView('manage')
+  }
+
   return (
     <div className="app">
       <header className="site-header">
@@ -35,17 +52,38 @@ function App() {
           <span className="brand-name">Skyflow</span>
         </div>
         <p className="tagline">Search flights, book seats, manage your trip.</p>
+
+        <nav className="tabs" aria-label="Main">
+          <TabButton active={view === 'search'} onClick={() => showTab('search')}>
+            Search flights
+          </TabButton>
+          <TabButton active={view === 'manage'} onClick={() => showTab('manage')}>
+            Manage booking
+          </TabButton>
+        </nav>
       </header>
 
       <main>
-        {/* Hidden, not removed, while booking: the search form and results stay as they were */}
-        <div hidden={selectedFlight !== null}>
-          <SearchPage onSelectFlight={selectFlight} refreshKey={searchRefresh} />
+        {/* Hidden, not removed, on the other tab: search results and a half-filled booking form stay */}
+        <div hidden={view !== 'search'}>
+          <div hidden={selectedFlight !== null}>
+            <SearchPage onSelectFlight={selectFlight} refreshKey={searchRefresh} />
+          </div>
+
+          {selectedFlight && (
+            // key: a different flight gets a fresh, empty booking form
+            <BookingPage
+              key={selectedFlight.id}
+              flight={selectedFlight}
+              onBack={backToSearch}
+              onManage={manageBooking}
+            />
+          )}
         </div>
 
-        {selectedFlight && (
-          // key: a different flight gets a fresh, empty booking form
-          <BookingPage key={selectedFlight.id} flight={selectedFlight} onBack={backToSearch} />
+        {view === 'manage' && (
+          // key: a new prefilled lookup starts a fresh page
+          <ManageBookingPage key={manageLookup?.reference ?? 'empty'} initialLookup={manageLookup} />
         )}
       </main>
 
@@ -53,6 +91,19 @@ function App() {
         <ApiStatusBadge />
       </footer>
     </div>
+  )
+}
+
+function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: string }) {
+  return (
+    <button
+      type="button"
+      className={`tab${active ? ' tab-active' : ''}`}
+      aria-current={active ? 'page' : undefined}
+      onClick={onClick}
+    >
+      {children}
+    </button>
   )
 }
 

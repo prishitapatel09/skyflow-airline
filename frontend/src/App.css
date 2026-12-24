@@ -542,7 +542,7 @@
   text-align: left;
 }
 
-.confirmation-details {
+.booking-details {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 8px 16px;
@@ -550,13 +550,168 @@
   text-align: left;
 }
 
-.confirmation-details dt {
+.booking-details dt {
   color: #6b7c8d;
 }
 
-.confirmation-details dd {
+.booking-details dd {
   margin: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
+}
+
+.confirmation-body {
+  text-align: left;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* ---------- Header tabs ---------- */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-top: 20px;
+  border-bottom: 1px solid #dbe4ee;
+}
+
+.tab {
+  padding: 10px 16px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: #4a5b6d;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: #1f7ae0;
+}
+
+.tab-active {
+  border-bottom-color: #1f7ae0;
+  color: #0b3a66;
+}
+
+/* ---------- Manage booking ---------- */
+.danger-button {
+  padding: 10px 20px;
+  border: 1px solid #c93a39;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #a32d2d;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.danger-button:hover:not(:disabled) {
+  background: #fdecec;
+}
+
+.cancel-confirm .danger-button {
+  background: #c93a39;
+  color: #ffffff;
+}
+
+.cancel-confirm .danger-button:hover:not(:disabled) {
+  background: #a32d2d;
+}
+
+.danger-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.manage-page .page-title {
+  margin-bottom: 4px;
+}
+
+.lookup-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #dbe4ee;
+  border-radius: 16px;
+}
+
+.lookup-button {
+  height: 44px;
+  margin-top: 23px; /* line up with the inputs under their labels */
+}
+
+.lookup-problem {
+  margin-top: 16px;
+}
+
+.booking-view {
+  margin-top: 12px;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #dbe4ee;
+  border-radius: 16px;
+}
+
+.booking-view .notice {
+  margin-bottom: 16px;
+}
+
+.booking-view-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.booking-view-reference {
+  margin: 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 2rem;
+  letter-spacing: 0.1em;
+  color: #0b3a66;
+}
+
+.status-badge {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.status-confirmed {
+  background: #e6f6ec;
+  color: #1d6b3a;
+}
+
+.status-cancelled {
+  background: #fdecec;
+  color: #a32d2d;
+}
+
+.cancel-confirm {
+  padding: 16px;
+  border: 1px solid #f0b8b8;
+  border-radius: 12px;
+  background: #fff7f7;
+}
+
+.cancel-confirm p {
+  margin: 0 0 12px;
+}
+
+.cancel-confirm .button-row {
+  justify-content: flex-start;
 }

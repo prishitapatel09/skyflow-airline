@@ -7,10 +7,13 @@ import { FlightSummary } from '../components/FlightSummary'
 import { PassengerFields, TextField } from '../components/PassengerFields'
 import { formatPrice } from '../format'
 import { MAX_PASSENGERS, validateBooking, type FieldErrors, type PassengerFormValues } from '../validation'
+import type { BookingLookup } from './ManageBookingPage'
 
 type Props = {
   flight: Flight
   onBack: () => void
+  /** From the confirmation: open Manage booking for the new booking. */
+  onManage: (lookup: BookingLookup) => void
 }
 
 // Each passenger row gets its own id, used as the React key. (Using the position
@@ -20,7 +23,7 @@ type PassengerRow = PassengerFormValues & { id: number }
 type FormProblem = { message: string; seatsGone?: boolean }
 
 /** Passenger details -> createBooking() -> confirmation screen. */
-export function BookingPage({ flight, onBack }: Props) {
+export function BookingPage({ flight, onBack, onManage }: Props) {
   const nextRowId = useRef(1)
   const [passengers, setPassengers] = useState<PassengerRow[]>([emptyPassenger(0)])
   const [contactEmail, setContactEmail] = useState('')
@@ -100,7 +103,13 @@ export function BookingPage({ flight, onBack }: Props) {
   }
 
   if (booking) {
-    return <BookingConfirmation booking={booking} onDone={onBack} />
+    return (
+      <BookingConfirmation
+        booking={booking}
+        onDone={onBack}
+        onManage={() => onManage({ reference: booking.reference, lastName: booking.passengers[0].lastName })}
+      />
+    )
   }
 
   return (

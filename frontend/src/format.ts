@@ -26,6 +26,15 @@ export function formatDate(isoDate: string): string {
   }).format(dateOnly(isoDate))
 }
 
+/**
+ * "2026-12-24T18:57:51Z" -> "Dec 24, 2026, 1:57 PM" in the USER's own time zone.
+ * Unlike flight times, a "booked at" moment isn't tied to an airport,
+ * so showing it in the viewer's local time is the right choice here.
+ */
+export function formatDateTime(isoInstant: string): string {
+  return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(isoInstant))
+}
+
 /** How many calendar days after departure the flight lands (red-eye -> 1). */
 export function daysLater(departureIso: string, arrivalIso: string): number {
   const ms = dateOnly(arrivalIso).getTime() - dateOnly(departureIso).getTime()
