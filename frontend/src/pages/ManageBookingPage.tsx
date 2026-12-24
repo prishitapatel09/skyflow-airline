@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useLocation } from 'react-router'
 import { ApiError } from '../api/client'
 import { cancelBooking, getBooking } from '../api/skyflow'
 import type { Booking } from '../api/types'
 import { BookingDetails, StatusBadge } from '../components/BookingDetails'
 import { TextField } from '../components/PassengerFields'
+import { usePageTitle } from '../usePageTitle'
 import type { FieldErrors } from '../validation'
 
 /** What it takes to find a booking: its reference and a passenger's last name. */
@@ -21,7 +23,29 @@ type Props = {
 }
 
 /** Find a booking by reference + last name, see it, and cancel it. */
+/**
+ * /manage. Coming from the confirmation screen, the reference + last name arrive
+ * as router "state": kept in memory for this tab, never shown in the address bar.
+ */
+export function ManageRoute() {
+  const location = useLocation()
+  const lookup = lookupFrom(location.state)
+  // key: every visit (e.g. clicking the tab again) starts a fresh page
+  return <ManageBookingPage key={location.key} initialLookup={lookup} />
+}
+
+/** Router state can be anything (it survives refresh), so check its shape before trusting it. */
+function lookupFrom(state: unknown): BookingLookup | null {
+  if (typeof state !== 'object' || state === null || !('lookup' in state)) return null
+  const lookup = state.lookup
+  if (typeof lookup !== 'object' || lookup === null) return null
+  if (!('reference' in lookup) || !('lastName' in lookup)) return null
+  const { reference, lastName } = lookup
+  return typeof reference === 'string' && typeof lastName === 'string' ? { reference, lastName } : null
+}
+
 export function ManageBookingPage({ initialLookup }: Props) {
+  usePageTitle('Manage booking')
   const [reference, setReference] = useState(initialLookup?.reference ?? '')
   const [lastName, setLastName] = useState(initialLookup?.lastName ?? '')
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})

@@ -12,6 +12,8 @@ type Props = {
   airports: Airport[]
   searching: boolean
   onSearch: (criteria: SearchCriteria) => void
+  /** Starting values (from the URL), e.g. after Back or opening a shared link */
+  initial?: Partial<SearchCriteria>
 }
 
 /**
@@ -19,10 +21,10 @@ type Props = {
  * React state, so we always know what's picked and can check it before searching.
  * It doesn't call the API itself: it hands the criteria up to the page (onSearch).
  */
-export function SearchForm({ airports, searching, onSearch }: Props) {
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
-  const [date, setDate] = useState('')
+export function SearchForm({ airports, searching, onSearch, initial = {} }: Props) {
+  const [from, setFrom] = useState(initial.from ?? '')
+  const [to, setTo] = useState(initial.to ?? '')
+  const [date, setDate] = useState(initial.date ?? '')
   const [problem, setProblem] = useState<string | null>(null)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {

@@ -49,6 +49,13 @@ public class FlightService {
                 .toList();
     }
 
+    /** One flight by id: lets a shared /book/{id} link load its flight on its own. */
+    public FlightResponse findById(long id) {
+        return flights.findWithAirportsById(id)
+                .map(FlightResponse::from)
+                .orElseThrow(() -> new NotFoundException("No flight with id " + id));
+    }
+
     private Airport findAirport(String code) {
         return airports.findByCode(code)
                 .orElseThrow(() -> new NotFoundException("Unknown airport code: " + code));

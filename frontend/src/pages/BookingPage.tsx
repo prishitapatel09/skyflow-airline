@@ -6,6 +6,7 @@ import { BookingConfirmation } from '../components/BookingConfirmation'
 import { FlightSummary } from '../components/FlightSummary'
 import { PassengerFields, TextField } from '../components/PassengerFields'
 import { formatPrice } from '../format'
+import { usePageTitle } from '../usePageTitle'
 import { MAX_PASSENGERS, validateBooking, type FieldErrors, type PassengerFormValues } from '../validation'
 import type { BookingLookup } from './ManageBookingPage'
 
@@ -31,6 +32,7 @@ export function BookingPage({ flight, onBack, onManage }: Props) {
   const [problem, setProblem] = useState<FormProblem | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [booking, setBooking] = useState<Booking | null>(null)
+  usePageTitle(booking ? `Booking ${booking.reference} confirmed` : `Book ${flight.flightNumber}`)
 
   // A ref changes instantly (state only changes on the next render), so it blocks
   // a fast double click from sending the booking twice.

@@ -17,6 +17,27 @@ In development, Vite forwards every `/api/...` request to the backend on
 `localhost:8080` (see `vite.config.ts`), so the browser never makes a
 cross-origin call.
 
+## Pages
+
+| URL | Page |
+|---|---|
+| `/?from=BOS&to=LAX&date=2027-01-10` | Flight search (the search is kept in the URL, so it can be shared) |
+| `/book/{flightId}` | Book a flight |
+| `/manage` | Look up or cancel a booking (reference + last name; never put in the URL) |
+| anything else | Page not found |
+
+This is a single-page app: when it is hosted, the server must answer every
+non-`/api` path with `index.html` ("SPA fallback") so that refreshing
+`/book/6` works. Vite's dev and preview servers already do this.
+
+## Code layout
+
+| Folder | What's in it |
+|---|---|
+| `src/api/` | Types for the backend's JSON, the fetch helper, one function per endpoint |
+| `src/pages/` | One component per URL |
+| `src/components/` | Smaller pieces the pages are built from |
+
 ## Scripts
 
 | Command | What it does |

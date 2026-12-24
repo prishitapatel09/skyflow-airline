@@ -77,4 +77,33 @@ class FlightApiTest extends IntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail", containsString("date")));
     }
+
+    // ---- GET /api/flights/{id} (for shared /book/{id} links) ----
+
+    @Test
+    void findsOneFlightById() throws Exception {
+        long id = flightId("SF501");
+        mockMvc.perform(get("/api/flights/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.flightNumber").value("SF501"))
+                .andExpect(jsonPath("$.origin.code").value("SFO"))
+                .andExpect(jsonPath("$.departureTime").value("2027-01-15T22:30:00-08:00")) // San Francisco time
+                .andExpect(jsonPath("$.arrivalTime").value("2027-01-16T07:05:00-05:00"))   // New York, next day
+                .andExpect(jsonPath("$.availableSeats").value(180));
+    }
+
+    @Test
+    void unknownFlightIdIs404() throws Exception {
+        mockMvc.perform(get("/api/flights/{id}", 999_999))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("No flight with id 999999"));
+    }
+
+    @Test
+    void nonNumericFlightIdIs400() throws Exception {
+        mockMvc.perform(get("/api/flights/abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
 }

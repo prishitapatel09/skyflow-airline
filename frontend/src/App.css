@@ -715,3 +715,43 @@
 .cancel-confirm .button-row {
   justify-content: flex-start;
 }
+
+/* ---------- Links (Step 5.6: tabs, logo and some buttons are real links now) ---------- */
+a.brand,
+a.tab {
+  text-decoration: none;
+}
+
+a.brand {
+  width: fit-content;
+}
+
+a.primary-button {
+  display: inline-block;
+  text-decoration: none;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid #1f7ae0;
+  outline-offset: 2px;
+}
+
+/* ---------- Not found ---------- */
+.not-found {
+  padding: 40px 24px;
+  background: #ffffff;
+  border: 1px solid #dbe4ee;
+  border-radius: 16px;
+  text-align: center;
+}
+
+.not-found-icon {
+  margin: 0;
+  font-size: 2.4rem;
+  color: #9aa9b8;
+}
+
+.not-found .hint {
+  margin: 0 0 20px;
+}

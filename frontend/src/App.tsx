@@ -1,90 +1,59 @@
-import { useState } from 'react'
-import type { Flight } from './api/types'
+import { useEffect } from 'react'
+import { Link, Route, Routes, useLocation } from 'react-router'
 import { ApiStatusBadge } from './components/ApiStatusBadge'
-import { BookingPage } from './pages/BookingPage'
-import { ManageBookingPage, type BookingLookup } from './pages/ManageBookingPage'
+import { BookingRoute } from './pages/BookingRoute'
+import { ManageRoute } from './pages/ManageBookingPage'
+import { NotFoundPage } from './pages/NotFoundPage'
+import { lastSearchPath } from './lastSearch'
 import { SearchPage } from './pages/SearchPage'
 import './App.css'
 
-type View = 'search' | 'manage'
-
 /**
- * The app shell: header with tabs, the current screen, footer.
+ * The app shell: header with tabs, the page for the current URL, footer.
  *
- * "Lifting state up": the screens are siblings, so what they share lives here
- * in their parent: which tab is open and which flight is selected.
- * (Real page URLs come in Step 5.6.)
+ *   /?from=BOS&to=LAX&date=2027-01-10   search (the search lives in the URL)
+ *   /book/6                             book flight 6
+ *   /manage                             look up / cancel a booking
+ *   anything else                       "page not found"
  */
 function App() {
-  const [view, setView] = useState<View>('search')
-  const [selectedFlight, setSelectedFlight] = useState<Flight | null>(null)
-  const [searchRefresh, setSearchRefresh] = useState(0)
-  const [manageLookup, setManageLookup] = useState<BookingLookup | null>(null)
+  const { pathname, search } = useLocation()
+  const onSearchSide = pathname === '/' || pathname.startsWith('/book/')
+  // The Search tab goes back to your latest search (not an empty form)
+  const searchTabPath = pathname === '/' ? `/${search}` : lastSearchPath()
 
-  function selectFlight(flight: Flight) {
-    setSelectedFlight(flight)
+  // A new page starts at the top (React swaps the content, so the browser won't do it for us)
+  useEffect(() => {
     window.scrollTo(0, 0)
-  }
-
-  function backToSearch() {
-    setSelectedFlight(null)
-    setSearchRefresh((n) => n + 1) // re-run the search: seat counts may have changed
-    window.scrollTo(0, 0)
-  }
-
-  function showTab(next: View) {
-    if (next === 'manage') setManageLookup(null) // the tab opens an empty lookup form
-    setView(next)
-  }
-
-  /** From the confirmation screen: open Manage booking with this booking already looked up. */
-  function manageBooking(lookup: BookingLookup) {
-    backToSearch() // the search tab goes back to the (refreshed) results
-    setManageLookup(lookup)
-    setView('manage')
-  }
+  }, [pathname])
 
   return (
     <div className="app">
       <header className="site-header">
-        <div className="brand">
+        <Link to="/" className="brand">
           <span className="brand-logo" aria-hidden="true">✈</span>
           <span className="brand-name">Skyflow</span>
-        </div>
+        </Link>
         <p className="tagline">Search flights, book seats, manage your trip.</p>
 
+        {/* Real links: middle-click / "open in new tab" work, and Back/Forward move between them */}
         <nav className="tabs" aria-label="Main">
-          <TabButton active={view === 'search'} onClick={() => showTab('search')}>
+          <TabLink to={searchTabPath} active={onSearchSide}>
             Search flights
-          </TabButton>
-          <TabButton active={view === 'manage'} onClick={() => showTab('manage')}>
+          </TabLink>
+          <TabLink to="/manage" active={pathname === '/manage'}>
             Manage booking
-          </TabButton>
+          </TabLink>
         </nav>
       </header>
 
       <main>
-        {/* Hidden, not removed, on the other tab: search results and a half-filled booking form stay */}
-        <div hidden={view !== 'search'}>
-          <div hidden={selectedFlight !== null}>
-            <SearchPage onSelectFlight={selectFlight} refreshKey={searchRefresh} />
-          </div>
-
-          {selectedFlight && (
-            // key: a different flight gets a fresh, empty booking form
-            <BookingPage
-              key={selectedFlight.id}
-              flight={selectedFlight}
-              onBack={backToSearch}
-              onManage={manageBooking}
-            />
-          )}
-        </div>
-
-        {view === 'manage' && (
-          // key: a new prefilled lookup starts a fresh page
-          <ManageBookingPage key={manageLookup?.reference ?? 'empty'} initialLookup={manageLookup} />
-        )}
+        <Routes>
+          <Route path="/" element={<SearchPage />} />
+          <Route path="/book/:flightId" element={<BookingRoute />} />
+          <Route path="/manage" element={<ManageRoute />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
       </main>
 
       <footer className="site-footer">
@@ -94,16 +63,11 @@ function App() {
   )
 }
 
-function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: string }) {
+function TabLink({ to, active, children }: { to: string; active: boolean; children: string }) {
   return (
-    <button
-      type="button"
-      className={`tab${active ? ' tab-active' : ''}`}
-      aria-current={active ? 'page' : undefined}
-      onClick={onClick}
-    >
+    <Link to={to} className={`tab${active ? ' tab-active' : ''}`} aria-current={active ? 'page' : undefined}>
       {children}
-    </button>
+    </Link>
   )
 }
 

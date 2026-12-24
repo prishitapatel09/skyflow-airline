@@ -20,6 +20,11 @@ export function searchFlights(from: string, to: string, date: string): Promise<F
   return request<Flight[]>(`/api/flights?${query}`)
 }
 
+/** GET /api/flights/{id}: one flight (so a shared /book/6 link can load it) */
+export function getFlight(id: number): Promise<Flight> {
+  return request<Flight>(`/api/flights/${id}`)
+}
+
 /** POST /api/bookings: book seats; fails with 409 if not enough seats are left */
 export function createBooking(booking: CreateBookingRequest): Promise<Booking> {
   return request<Booking>('/api/bookings', { method: 'POST', body: booking })
