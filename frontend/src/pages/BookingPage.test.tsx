@@ -3,13 +3,16 @@ import type { UserEvent } from '@testing-library/user-event'
 import { Route } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
-import { confirmBooking, createBooking, getFlight } from '../api/skyflow'
+import { createBooking, getBooking, getFlight, startPayment } from '../api/skyflow'
 import type { Booking } from '../api/types'
-import { confirmedBooking, deferred, heldBooking, sf101, sf103 } from '../test/fixtures'
+import { confirmPayment, fakeStripeJs } from '../test/fakeStripe'
+import { confirmedBooking, deferred, heldBooking, paymentStart, sf101, sf103 } from '../test/fixtures'
 import { currentUrl, renderAt } from '../test/render'
 import { BookingRoute } from './BookingRoute'
 
 vi.mock('../api/skyflow')
+vi.mock('@stripe/stripe-js', () => fakeStripeJs)
+vi.mock('@stripe/react-stripe-js', async () => (await import('../test/fakeStripe')).fakeReactStripe)
 
 function renderBooking(url = '/book/6') {
   return renderAt(
@@ -33,6 +36,7 @@ const confirmButton = () => screen.getByRole('button', { name: /Continue to paym
 
 beforeEach(() => {
   vi.mocked(getFlight).mockResolvedValue(sf101)
+  vi.mocked(startPayment).mockResolvedValue(paymentStart) // the payment step asks for this when it opens
 })
 
 describe('booking page', () => {
@@ -149,21 +153,23 @@ describe('booking page', () => {
 
   it('pays for the held seats, then shows the confirmation', async () => {
     vi.mocked(createBooking).mockResolvedValue(heldBooking)
-    vi.mocked(confirmBooking).mockResolvedValue(confirmedBooking)
+    confirmPayment.mockResolvedValue({}) // Stripe charged the card
+    vi.mocked(getBooking).mockResolvedValue(confirmedBooking) // and the webhook confirmed it
     const { user } = renderBooking()
     await screen.findByRole('heading', { name: 'Book your flight' })
     await fillForm(user)
     await user.click(confirmButton())
     await user.click(await screen.findByRole('button', { name: 'Pay $289' }))
 
-    expect(confirmBooking).toHaveBeenCalledWith('XS66RJ', 'Lovelace')
     expect(await screen.findByText('✓ Booking confirmed')).toBeInTheDocument()
+    expect(startPayment).toHaveBeenCalledWith('XS66RJ', 'Lovelace')
     expect(document.title).toBe('Booking XS66RJ confirmed · Skyflow')
   })
 
   it('opens Manage booking without putting the last name in the URL', async () => {
     vi.mocked(createBooking).mockResolvedValue(heldBooking)
-    vi.mocked(confirmBooking).mockResolvedValue(confirmedBooking)
+    confirmPayment.mockResolvedValue({}) // Stripe charged the card
+    vi.mocked(getBooking).mockResolvedValue(confirmedBooking) // and the webhook confirmed it
     const { user } = renderBooking()
     await screen.findByRole('heading', { name: 'Book your flight' })
     await fillForm(user)

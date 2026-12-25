@@ -68,6 +68,13 @@ describe('request()', () => {
     expect(error.message).toBe('Could not reach the Skyflow server. Is the backend running?')
   })
 
+  it('shows our own server’s 503 message instead of "unreachable"', async () => {
+    fakeFetch(503, { status: 503, detail: 'Payments are not set up yet.' })
+    const error = await errorFrom(request('/api/bookings/XS66RJ/payment', { method: 'POST', body: {} }))
+    expect(error.status).toBe(503)
+    expect(error.message).toBe('Payments are not set up yet.')
+  })
+
   it('says the server is unreachable when there is no answer at all', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
     const error = await errorFrom(request('/api/flights'))

@@ -28,7 +28,7 @@ type FormProblem = { message: string; seatsGone?: boolean }
 
 /**
  * 1. Passenger details -> createBooking(): the seats are HELD for 10 minutes
- * 2. Payment step (countdown) -> confirmBooking(): CONFIRMED
+ * 2. Payment step (countdown + Stripe card form) -> CONFIRMED once Stripe tells the server
  * 3. Confirmation screen
  */
 export function BookingPage({ flight, onBack, onManage }: Props) {

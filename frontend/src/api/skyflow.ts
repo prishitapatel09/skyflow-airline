@@ -1,5 +1,15 @@
 import { request } from './client'
-import type { Airport, Booking, CreateBookingRequest, Flight, Health, LoginRequest, RegisterRequest, User } from './types'
+import type {
+  Airport,
+  Booking,
+  CreateBookingRequest,
+  Flight,
+  Health,
+  LoginRequest,
+  PaymentStart,
+  RegisterRequest,
+  User,
+} from './types'
 
 // One function per backend endpoint. Pages import these and never
 // write URLs or fetch() themselves.
@@ -37,11 +47,13 @@ export function getBooking(reference: string, lastName: string): Promise<Booking
 }
 
 /**
- * POST /api/bookings/{reference}/confirm: "pay" for a HELD booking (test mode, no real money).
- * 409 if the hold has expired. Calling it again for a confirmed booking is harmless.
+ * POST /api/bookings/{reference}/payment: get ready to pay a HELD booking with Stripe.
+ * Asking again gives the SAME payment back (so a refresh never charges twice).
+ * 409 if the hold has expired; 503 if Stripe keys aren't set up on the server.
+ * This does NOT confirm the booking: Stripe's webhook to the server does that.
  */
-export function confirmBooking(reference: string, lastName: string): Promise<Booking> {
-  return request<Booking>(`/api/bookings/${encodeURIComponent(reference)}/confirm`, {
+export function startPayment(reference: string, lastName: string): Promise<PaymentStart> {
+  return request<PaymentStart>(`/api/bookings/${encodeURIComponent(reference)}/payment`, {
     method: 'POST',
     body: { lastName },
   })

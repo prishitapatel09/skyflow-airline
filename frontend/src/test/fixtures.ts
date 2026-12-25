@@ -1,5 +1,5 @@
 // Sample data shaped exactly like the backend's JSON (same values as the seed data).
-import type { Airport, Booking, Flight, User } from '../api/types'
+import type { Airport, Booking, Flight, PaymentStart, User } from '../api/types'
 
 export const airports: Airport[] = [
   { code: 'BOS', name: 'Boston Logan International', city: 'Boston', country: 'USA', timeZone: 'America/New_York' },
@@ -58,6 +58,8 @@ export const confirmedBooking: Booking = {
   createdAt: '2026-12-23T18:00:00Z',
   cancelledAt: null,
   holdExpiresAt: null,
+  paidAt: '2026-12-23T18:03:00Z',
+  refundedAt: null,
 }
 
 /** What POST /api/bookings returns now: seats held for 10 minutes, waiting for payment. */
@@ -65,12 +67,22 @@ export const heldBooking: Booking = {
   ...confirmedBooking,
   status: 'HELD',
   holdExpiresAt: '2026-12-23T18:10:00Z',
+  paidAt: null,
+}
+
+/** What POST /api/bookings/{ref}/payment returns: what Stripe's card form needs. */
+export const paymentStart: PaymentStart = {
+  clientSecret: 'pi_test_XS66RJ_secret_abc',
+  publishableKey: 'pk_test_fake',
+  amountInCents: 28900,
+  currency: 'usd',
 }
 
 export const cancelledBooking: Booking = {
   ...confirmedBooking,
   status: 'CANCELLED',
   cancelledAt: '2026-12-23T19:00:00Z',
+  paidAt: null,
 }
 
 /** A logged-in user (what GET /api/auth/me returns). */

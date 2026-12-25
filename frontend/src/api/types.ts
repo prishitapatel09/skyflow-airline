@@ -76,6 +76,16 @@ export type Booking = {
   createdAt: string // ISO instant (UTC)
   cancelledAt: string | null // null unless cancelled
   holdExpiresAt: string | null // only while HELD: the payment deadline (ISO instant, UTC)
+  paidAt: string | null // when Stripe told us the payment succeeded
+  refundedAt: string | null // when we refunded it (cancelled after paying, or paid too late)
+}
+
+/** PaymentStartResponse.java: what Stripe's card form needs to take this booking's payment */
+export type PaymentStart = {
+  clientSecret: string // lets the browser pay THIS PaymentIntent, and nothing else
+  publishableKey: string // Stripe's public key (safe to show; the secret key stays on the server)
+  amountInCents: number
+  currency: string
 }
 
 // ---- Accounts ----

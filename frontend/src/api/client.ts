@@ -57,8 +57,9 @@ async function toApiError(response: Response): Promise<ApiError> {
     // not JSON (e.g. the proxy's own 502/504 when the backend is down): keep the defaults
   }
 
-  // 502/503/504 = a gateway (in dev, the Vite proxy) couldn't reach Spring Boot
-  if ([502, 503, 504].includes(response.status)) {
+  // 502/503/504 with no explanation = a gateway (in dev, the Vite proxy) couldn't reach Spring Boot.
+  // A 503 WITH a Problem Details message came from our own server (e.g. "Payments are not set up").
+  if ([502, 503, 504].includes(response.status) && !problem.detail) {
     return new ApiError(response.status, UNREACHABLE)
   }
   if (response.status >= 500 && !problem.detail) {
