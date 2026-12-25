@@ -68,6 +68,16 @@ public class Booking {
     @Column(name = "hold_expires_at")
     private Instant holdExpiresAt;
 
+    // The Stripe payment (pi_...) for this booking, and when money came in / went back
+    @Column(name = "payment_intent_id")
+    private String paymentIntentId;
+
+    @Column(name = "paid_at")
+    private Instant paidAt;
+
+    @Column(name = "refunded_at")
+    private Instant refundedAt;
+
     // The account that made this booking, or null for a guest booking.
     // Just the id (not a User object): bookings only need to know WHO, never load the whole account.
     @Column(name = "user_id")
@@ -106,9 +116,22 @@ public class Booking {
         return status == BookingStatus.HELD && now.isBefore(holdExpiresAt);
     }
 
-    /** Paid in time. The caller checks isHoldActive first (under a row lock). */
-    public void confirm() {
+    public void attachPayment(String paymentIntentId) {
+        this.paymentIntentId = paymentIntentId;
+    }
+
+    /** Stripe says the money arrived. The caller checks the status first (under a row lock). */
+    public void markPaid(Instant now) {
         this.status = BookingStatus.CONFIRMED;
+        this.paidAt = now;
+    }
+
+    public void markRefunded(Instant now) {
+        this.refundedAt = now;
+    }
+
+    public boolean isPaid() {
+        return paidAt != null && refundedAt == null;
     }
 
     /** Not paid in time. The caller gives the seats back. */
@@ -150,5 +173,8 @@ public class Booking {
     public Instant getCancelledAt() { return cancelledAt; }
     public Long getUserId() { return userId; }
     public Instant getHoldExpiresAt() { return holdExpiresAt; }
+    public String getPaymentIntentId() { return paymentIntentId; }
+    public Instant getPaidAt() { return paidAt; }
+    public Instant getRefundedAt() { return refundedAt; }
     public List<Passenger> getPassengers() { return Collections.unmodifiableList(passengers); }
 }

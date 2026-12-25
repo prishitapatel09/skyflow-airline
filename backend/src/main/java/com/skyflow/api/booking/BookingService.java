@@ -4,6 +4,7 @@ import com.skyflow.api.common.ConflictException;
 import com.skyflow.api.common.NotFoundException;
 import com.skyflow.api.flight.Flight;
 import com.skyflow.api.flight.FlightRepository;
+import com.skyflow.api.payment.PaymentGateway;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,14 +31,17 @@ public class BookingService {
     private final FlightRepository flights;
     private final Clock clock;
     private final Duration holdDuration;
+    private final PaymentGateway payments;
     private final SecureRandom random = new SecureRandom();
 
     public BookingService(BookingRepository bookings, FlightRepository flights, Clock clock,
-                          @Value("${skyflow.booking.hold-duration:10m}") Duration holdDuration) {
+                          @Value("${skyflow.booking.hold-duration:10m}") Duration holdDuration,
+                          PaymentGateway payments) {
         this.bookings = bookings;
         this.flights = flights;
         this.clock = clock;
         this.holdDuration = holdDuration;
+        this.payments = payments;
     }
 
     /**
@@ -87,33 +91,6 @@ public class BookingService {
     @Transactional(readOnly = true)
     public BookingResponse find(String reference, String lastName) {
         return BookingResponse.from(findOwnedBooking(reference, lastName, false));
-    }
-
-    /**
-     * "Pay" for a held booking (a stand-in until Stripe in Phase 7B).
-     *
-     * The row is LOCKED first. If the expiry job is expiring this booking at the
-     * same moment, one of the two waits for the other, so a booking can never end
-     * up both CONFIRMED and with its seats given back.
-     */
-    @Transactional
-    public BookingResponse confirm(String reference, String lastName) {
-        Booking booking = findOwnedBooking(reference, lastName, true);
-        switch (booking.getStatus()) {
-            case CONFIRMED -> {
-                // Already paid (a double click, or a retry after a lost answer): same answer again
-            }
-            case HELD -> {
-                if (!booking.isHoldActive(clock.instant())) {
-                    // Too late, even if the expiry job hasn't come by yet
-                    throw new ConflictException(holdExpiredMessage(booking));
-                }
-                booking.confirm();
-            }
-            case EXPIRED -> throw new ConflictException(holdExpiredMessage(booking));
-            case CANCELLED -> throw new ConflictException("Booking " + booking.getReference() + " is cancelled");
-        }
-        return BookingResponse.from(booking);
     }
 
     @Transactional
@@ -173,6 +150,11 @@ public class BookingService {
                     + " can't be cancelled: the flight has already departed");
         }
 
+        if (booking.isPaid()) {
+            // Paid with Stripe: give the money back. The key makes a retried refund harmless.
+            payments.refund(booking.getPaymentIntentId(), refundKey(booking.getPaymentIntentId()));
+            booking.markRefunded(now);
+        }
         booking.cancel(now);
         flights.releaseSeats(booking.getFlight().getId(), booking.getPassengerCount());
         return BookingResponse.from(booking);
@@ -183,7 +165,12 @@ public class BookingService {
      * Wrong last name gives the same 404 as a wrong reference, so nobody can
      * find out which references exist by guessing.
      */
-    private Booking findOwnedBooking(String reference, String lastName, boolean forChange) {
+    /** Same key for every refund of one payment, so Stripe refunds it at most once. */
+    static String refundKey(String paymentIntentId) {
+        return "skyflow-refund-" + paymentIntentId;
+    }
+
+    Booking findOwnedBooking(String reference, String lastName, boolean forChange) {
         String ref = reference.trim().toUpperCase(Locale.ROOT);
         if (forChange) {
             // Lock the row BEFORE reading it. If someone else holds the lock, we wait here,
@@ -197,7 +184,7 @@ public class BookingService {
                         "No booking found with reference " + ref + " and that last name"));
     }
 
-    private static String holdExpiredMessage(Booking booking) {
+    static String holdExpiredMessage(Booking booking) {
         return "Your hold on booking " + booking.getReference()
                 + " expired before payment, so the seats were released. Please book again.";
     }

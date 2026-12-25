@@ -18,7 +18,7 @@ import java.net.URI;
  * POST /api/bookings                         create a booking   -> 201 Created
  *                                            (saved to your account if you're logged in)
  * GET  /api/bookings/{reference}?lastName=   view a booking
- * POST /api/bookings/{reference}/confirm     pay for a HELD booking -> CONFIRMED (body: {"lastName": "..."})
+ * (paying for a HELD booking: see PaymentController)
  * POST /api/bookings/{reference}/cancel      cancel a booking (body: {"lastName": "..."})
  */
 @RestController
@@ -45,12 +45,6 @@ public class BookingController {
     @GetMapping("/{reference}")
     public BookingResponse find(@PathVariable String reference, @RequestParam String lastName) {
         return bookingService.find(reference, lastName);
-    }
-
-    @PostMapping("/{reference}/confirm")
-    public BookingResponse confirm(@PathVariable String reference,
-                                   @Valid @RequestBody ConfirmBookingRequest request) {
-        return bookingService.confirm(reference, request.lastName());
     }
 
     @PostMapping("/{reference}/cancel")

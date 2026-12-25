@@ -8,7 +8,22 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import com.jayway.jsonpath.JsonPath;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HexFormat;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Base class for integration tests: the whole real app + the temporary database.
@@ -18,16 +33,23 @@ import org.springframework.test.web.servlet.MockMvc;
  * - TestcontainersConfiguration: the temporary PostgreSQL (Step 4.1)
  * - FixedClockConfiguration: "now" is always 2026-12-22 12:00 UTC
  * - @Sql: resets the data before every test
+ * - Stripe is replaced by FakePaymentGateway (no network), but webhook signatures are
+ *   checked for real: sendStripeEvent signs each event exactly like Stripe does
  * - the hold expiry job is off: tests call BookingService.expireOverdueHolds themselves,
  *   at exact moments, instead of a timer firing at random points mid-test
  *
  * Every class that extends this shares ONE running app and ONE database container.
  */
-@SpringBootTest(properties = "skyflow.booking.expiry-job.enabled=false")
+@SpringBootTest(properties = {
+        "skyflow.booking.expiry-job.enabled=false",
+        "skyflow.stripe.publishable-key=pk_test_fake",
+        "skyflow.stripe.webhook-secret=" + IntegrationTest.WEBHOOK_SECRET})
 @AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, FixedClockConfiguration.class})
+@Import({TestcontainersConfiguration.class, FixedClockConfiguration.class, FakePaymentGateway.Config.class})
 @Sql(scripts = "/reset-test-data.sql", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
 public abstract class IntegrationTest {
+
+    protected static final String WEBHOOK_SECRET = "whsec_test_only_not_a_real_secret";
 
     @Autowired
     protected MockMvc mockMvc;
@@ -38,10 +60,84 @@ public abstract class IntegrationTest {
     @Autowired
     private LoginThrottle loginThrottle;
 
+    @Autowired
+    protected FakePaymentGateway stripe;
+
     /** Failed-login counts live in memory, not the database, so the SQL reset can't clear them. */
     @BeforeEach
     void forgetFailedLogins() {
         loginThrottle.clear();
+        stripe.reset();
+    }
+
+    // ---- Payments ----
+
+    protected ResultActions startPayment(String reference, String lastName) throws Exception {
+        return mockMvc.perform(post("/api/bookings/{ref}/payment", reference)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"lastName\": \"" + lastName + "\"}"));
+    }
+
+    /** POST an event to our webhook, signed like Stripe signs it: HMAC-SHA256(secret, "time.body"). */
+    protected ResultActions sendStripeEvent(String json) throws Exception {
+        long time = Instant.now().getEpochSecond(); // REAL time: signatures older than 5 minutes are refused
+        String signature = hmacSha256Hex(WEBHOOK_SECRET, time + "." + json);
+        return mockMvc.perform(post("/api/stripe/webhook")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("Stripe-Signature", "t=" + time + ",v1=" + signature)
+                .content(json));
+    }
+
+    /** The JSON Stripe sends when a payment succeeds (only the fields we read). */
+    protected static String paymentSucceeded(String eventId, String paymentIntentId, String reference, long cents) {
+        return """
+                {"id": "%s", "type": "payment_intent.succeeded",
+                 "data": {"object": {"id": "%s", "object": "payment_intent", "amount_received": %d,
+                                     "metadata": {"booking_reference": "%s"}}}}
+                """.formatted(eventId, paymentIntentId, cents, reference);
+    }
+
+    /** The whole happy path: start paying, then Stripe reports success. */
+    protected void payFor(String reference, String lastName) throws Exception {
+        startPayment(reference, lastName).andExpect(status().isOk());
+        String paymentIntent = "pi_test_" + reference;
+        sendStripeEvent(paymentSucceeded("evt_paid_" + reference, paymentIntent, reference, stripe.amountOf(paymentIntent)))
+                .andExpect(status().isOk());
+    }
+
+    /** Books 2 seats (the Patels, $289 each) on a flight: the booking starts HELD. Returns its reference. */
+    protected String holdTwoSeats(String flightNumber) throws Exception {
+        String body = mockMvc.perform(post("/api/bookings")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "flightId": %d,
+                                  "contactEmail": "prishita@example.com",
+                                  "passengers": [
+                                    { "firstName": "Prishita", "lastName": "Patel", "dateOfBirth": "2002-05-14" },
+                                    { "firstName": "Asha",     "lastName": "Patel", "dateOfBirth": "1975-09-02" }
+                                  ]
+                                }
+                                """.formatted(flightId(flightNumber))))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body, "$.reference");
+    }
+
+    /** Pretend the 10 minutes are over, by moving the deadline into the past. */
+    protected void moveDeadlineIntoThePast(String reference) {
+        jdbc.update("UPDATE bookings SET hold_expires_at = ? WHERE reference = ?",
+                Timestamp.from(FixedClockConfiguration.NOW.minus(Duration.ofMinutes(1))), reference);
+    }
+
+    protected String statusOf(String reference) {
+        return jdbc.queryForObject("SELECT status FROM bookings WHERE reference = ?", String.class, reference);
+    }
+
+    private static String hmacSha256Hex(String secret, String message) throws Exception {
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        return HexFormat.of().formatHex(mac.doFinal(message.getBytes(StandardCharsets.UTF_8)));
     }
 
     /** Database ids are assigned by PostgreSQL, so look them up instead of guessing. */

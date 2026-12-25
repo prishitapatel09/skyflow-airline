@@ -23,7 +23,9 @@ public record BookingResponse(
         String contactEmail,
         Instant createdAt,
         Instant cancelledAt,
-        Instant holdExpiresAt) { // only while HELD: the payment deadline
+        Instant holdExpiresAt, // only while HELD: the payment deadline
+        Instant paidAt,
+        Instant refundedAt) {
 
     public record FlightSummary(
             String flightNumber,
@@ -58,7 +60,9 @@ public record BookingResponse(
                 maskEmail(booking.getContactEmail()),
                 booking.getCreatedAt(),
                 booking.getCancelledAt(),
-                booking.getStatus() == BookingStatus.HELD ? booking.getHoldExpiresAt() : null);
+                booking.getStatus() == BookingStatus.HELD ? booking.getHoldExpiresAt() : null,
+                booking.getPaidAt(),
+                booking.getRefundedAt());
     }
 
     // "prishita@example.com" -> "p***@example.com"
