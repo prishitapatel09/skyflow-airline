@@ -11,5 +11,13 @@ services:
     volumes:
       - skyflow-data:/var/lib/postgresql/data   # keeps data even if the container is deleted
 
+  redis:
+    image: redis:8-alpine         # official Redis image: an in-memory key-value store (Phase 7C)
+    container_name: skyflow-redis
+    ports:
+      - "6379:6379"               # Redis's standard port
+    # A cache can be rebuilt from Postgres at any time, so no data is saved to disk
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
 volumes:
   skyflow-data:

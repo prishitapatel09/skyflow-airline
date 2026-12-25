@@ -76,6 +76,11 @@
 		</dependency>
 
 		<!-- Payments: Stripe's official Java library (test mode while learning) -->
+		<!-- Redis: cache for flight search, shared login limiter (Phase 7C) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-redis</artifactId>
+		</dependency>
 		<dependency>
 			<groupId>com.stripe</groupId>
 			<artifactId>stripe-java</artifactId>

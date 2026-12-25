@@ -18,4 +18,5 @@ UPDATE flights SET available_seats = CASE flight_number
     WHEN 'SF402' THEN 15
     WHEN 'SF501' THEN 180
     WHEN 'SF601' THEN 0
+    ELSE available_seats -- any other flight: leave it as it is
 END;

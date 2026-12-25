@@ -32,7 +32,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Race conditions depend on timing, so each scenario is repeated.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "skyflow.booking.expiry-job.enabled=false")
+        properties = {"skyflow.booking.expiry-job.enabled=false",
+                "spring.flyway.locations=classpath:db/migration"}) // no demo flights, like IntegrationTest
 @Import({TestcontainersConfiguration.class, FixedClockConfiguration.class})
 @Sql(scripts = "/reset-test-data.sql", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
 class ConcurrencyTest {

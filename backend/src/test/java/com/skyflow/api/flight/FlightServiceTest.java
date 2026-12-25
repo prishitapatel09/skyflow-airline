@@ -14,8 +14,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -34,11 +38,28 @@ class FlightServiceTest {
     @Mock
     private AirportRepository airports;
 
+    @Mock
+    private FlightSearchCache cache;
+
     private FlightService service;
 
     @BeforeEach
     void setUp() {
-        service = new FlightService(flights, airports);
+        service = new FlightService(flights, airports, cache);
+        // Behave like an empty cache: always a miss, so the real search runs
+        lenient().when(cache.getOrSearch(any(), any(), any(), any()))
+                .thenAnswer(call -> call.<Supplier<List<FlightResponse>>>getArgument(3).get());
+    }
+
+    @Test
+    void looksUpTheCacheWithCleanedUpCodes() {
+        when(airports.findByCode("SFO")).thenReturn(Optional.of(TestData.sfo()));
+        when(airports.findByCode("JFK")).thenReturn(Optional.of(TestData.jfk()));
+
+        service.search(" sfo", "Jfk ", JAN_15);
+
+        // "sfo" and "SFO" must share one cache entry, not two
+        verify(cache).getOrSearch(eq("SFO"), eq("JFK"), eq(JAN_15), any());
     }
 
     @Test
@@ -47,7 +68,7 @@ class FlightServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("must be different");
 
-        verifyNoInteractions(airports, flights);
+        verifyNoInteractions(airports, flights, cache);
     }
 
     @Test

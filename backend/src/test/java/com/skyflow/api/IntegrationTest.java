@@ -1,6 +1,7 @@
 package com.skyflow.api;
 
-import com.skyflow.api.auth.LoginThrottle;
+import org.springframework.data.redis.connection.RedisConnection;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,6 +36,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * - @Sql: resets the data before every test
  * - Stripe is replaced by FakePaymentGateway (no network), but webhook signatures are
  *   checked for real: sendStripeEvent signs each event exactly like Stripe does
+ * - Flyway loads only db/migration (not the demo flights in db/demo)
+ * - Redis is emptied before every test, like the database
  * - the hold expiry job is off: tests call BookingService.expireOverdueHolds themselves,
  *   at exact moments, instead of a timer firing at random points mid-test
  *
@@ -42,6 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest(properties = {
         "skyflow.booking.expiry-job.enabled=false",
+        "spring.flyway.locations=classpath:db/migration", // no demo flights: exact, known data
         "skyflow.stripe.publishable-key=pk_test_fake",
         "skyflow.stripe.webhook-secret=" + IntegrationTest.WEBHOOK_SECRET})
 @AutoConfigureMockMvc
@@ -58,15 +62,21 @@ public abstract class IntegrationTest {
     protected JdbcTemplate jdbc;
 
     @Autowired
-    private LoginThrottle loginThrottle;
+    protected StringRedisTemplate redis;
 
     @Autowired
     protected FakePaymentGateway stripe;
 
-    /** Failed-login counts live in memory, not the database, so the SQL reset can't clear them. */
+    /**
+     * Redis (cached searches, failed-login counts) is not reset by the SQL script,
+     * so empty it too: a copy cached by one test must not leak into the next.
+     */
     @BeforeEach
-    void forgetFailedLogins() {
-        loginThrottle.clear();
+    void resetRedisAndStripe() {
+        redis.execute((RedisConnection connection) -> {
+            connection.serverCommands().flushDb();
+            return null;
+        });
         stripe.reset();
     }
 

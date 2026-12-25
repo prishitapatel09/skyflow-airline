@@ -4,6 +4,7 @@ import com.skyflow.api.common.ConflictException;
 import com.skyflow.api.common.NotFoundException;
 import com.skyflow.api.flight.Flight;
 import com.skyflow.api.flight.FlightRepository;
+import com.skyflow.api.flight.FlightSearchCache;
 import com.skyflow.api.payment.PaymentGateway;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -32,16 +33,18 @@ public class BookingService {
     private final Clock clock;
     private final Duration holdDuration;
     private final PaymentGateway payments;
+    private final FlightSearchCache searchCache;
     private final SecureRandom random = new SecureRandom();
 
     public BookingService(BookingRepository bookings, FlightRepository flights, Clock clock,
                           @Value("${skyflow.booking.hold-duration:10m}") Duration holdDuration,
-                          PaymentGateway payments) {
+                          PaymentGateway payments, FlightSearchCache searchCache) {
         this.bookings = bookings;
         this.flights = flights;
         this.clock = clock;
         this.holdDuration = holdDuration;
         this.payments = payments;
+        this.searchCache = searchCache;
     }
 
     /**
@@ -72,6 +75,7 @@ public class BookingService {
             throw new ConflictException("Not enough seats left on flight " + flight.getFlightNumber()
                     + " for " + seats + " passenger(s)");
         }
+        searchCache.forget(flight); // seat count changed: the cached search for this route is out of date
 
         List<Passenger> passengers = request.passengers().stream()
                 .map(p -> new Passenger(p.firstName().trim(), p.lastName().trim(), p.dateOfBirth()))
@@ -110,6 +114,7 @@ public class BookingService {
         for (Booking booking : overdue) {
             booking.expire();
             flights.releaseSeats(booking.getFlight().getId(), booking.getPassengerCount());
+            searchCache.forget(booking.getFlight());
         }
         return overdue.size();
     }
@@ -157,6 +162,7 @@ public class BookingService {
         }
         booking.cancel(now);
         flights.releaseSeats(booking.getFlight().getId(), booking.getPassengerCount());
+        searchCache.forget(booking.getFlight());
         return BookingResponse.from(booking);
     }
 
