@@ -5,6 +5,7 @@ import com.skyflow.api.common.ConflictException;
 import com.skyflow.api.common.NotFoundException;
 import com.skyflow.api.flight.Flight;
 import com.skyflow.api.flight.FlightRepository;
+import com.skyflow.api.email.EmailOutbox;
 import com.skyflow.api.flight.FlightSearchCache;
 import com.skyflow.api.payment.PaymentGateway;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,6 +60,9 @@ class BookingServiceTest {
     @Mock
     private FlightSearchCache searchCache;
 
+    @Mock
+    private EmailOutbox emails;
+
     private BookingService service;
     private final Flight sf101 = TestData.sf101();
 
@@ -70,7 +74,7 @@ class BookingServiceTest {
     private BookingService serviceAt(Instant now) {
         // Constructor injection pays off: no Spring needed, just pass in the fakes
         return new BookingService(bookings, flights, Clock.fixed(now, ZoneOffset.UTC), Duration.ofMinutes(10),
-                payments, searchCache);
+                payments, searchCache, emails);
     }
 
     private static CreateBookingRequest twoPassengerRequest(Long flightId, String email) {

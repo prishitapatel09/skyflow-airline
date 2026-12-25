@@ -1,6 +1,8 @@
 package com.skyflow.api.booking;
 
 import com.skyflow.api.common.ConflictException;
+import com.skyflow.api.email.EmailKind;
+import com.skyflow.api.email.EmailOutbox;
 import com.skyflow.api.payment.PaymentGateway;
 import com.skyflow.api.payment.StripeEvent;
 import com.skyflow.api.payment.StripeProperties;
@@ -32,15 +34,18 @@ public class BookingPaymentService {
     private final ProcessedStripeEvents processedEvents;
     private final StripeProperties stripe;
     private final Clock clock;
+    private final EmailOutbox emails;
 
     public BookingPaymentService(BookingService bookingService, BookingRepository bookings, PaymentGateway payments,
-                                 ProcessedStripeEvents processedEvents, StripeProperties stripe, Clock clock) {
+                                 ProcessedStripeEvents processedEvents, StripeProperties stripe, Clock clock,
+                                 EmailOutbox emails) {
         this.bookingService = bookingService;
         this.bookings = bookings;
         this.payments = payments;
         this.processedEvents = processedEvents;
         this.stripe = stripe;
         this.clock = clock;
+        this.emails = emails;
     }
 
     @Transactional
@@ -109,6 +114,8 @@ public class BookingPaymentService {
         // and the job hasn't run yet: nobody else can have them, so confirming is safe.
         booking.attachPayment(event.paymentIntentId());
         booking.markPaid(now);
+        // Same transaction: if this commit fails, there's no email for a booking that isn't confirmed
+        emails.add(booking.getId(), EmailKind.BOOKING_CONFIRMED, now);
         log.info("Booking {} paid and confirmed", booking.getReference());
     }
 

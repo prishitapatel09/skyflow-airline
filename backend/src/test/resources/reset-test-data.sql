@@ -2,6 +2,7 @@
 -- no matter what earlier tests did (test isolation).
 -- Seat counts match V2__seed_sample_data.sql: keep them in sync if V2 changes.
 
+DELETE FROM email_outbox;
 DELETE FROM passengers;
 DELETE FROM bookings;
 DELETE FROM users;

@@ -2,6 +2,8 @@ package com.skyflow.api.booking;
 
 import com.skyflow.api.common.ConflictException;
 import com.skyflow.api.common.NotFoundException;
+import com.skyflow.api.email.EmailKind;
+import com.skyflow.api.email.EmailOutbox;
 import com.skyflow.api.flight.Flight;
 import com.skyflow.api.flight.FlightRepository;
 import com.skyflow.api.flight.FlightSearchCache;
@@ -34,17 +36,20 @@ public class BookingService {
     private final Duration holdDuration;
     private final PaymentGateway payments;
     private final FlightSearchCache searchCache;
+    private final EmailOutbox emails;
     private final SecureRandom random = new SecureRandom();
 
     public BookingService(BookingRepository bookings, FlightRepository flights, Clock clock,
                           @Value("${skyflow.booking.hold-duration:10m}") Duration holdDuration,
-                          PaymentGateway payments, FlightSearchCache searchCache) {
+                          PaymentGateway payments, FlightSearchCache searchCache,
+                          EmailOutbox emails) {
         this.bookings = bookings;
         this.flights = flights;
         this.clock = clock;
         this.holdDuration = holdDuration;
         this.payments = payments;
         this.searchCache = searchCache;
+        this.emails = emails;
     }
 
     /**
@@ -159,6 +164,8 @@ public class BookingService {
             // Paid with Stripe: give the money back. The key makes a retried refund harmless.
             payments.refund(booking.getPaymentIntentId(), refundKey(booking.getPaymentIntentId()));
             booking.markRefunded(now);
+            // Only paid bookings get a cancellation email (an unpaid hold just goes away)
+            emails.add(booking.getId(), EmailKind.BOOKING_CANCELLED, now);
         }
         booking.cancel(now);
         flights.releaseSeats(booking.getFlight().getId(), booking.getPassengerCount());

@@ -19,5 +19,25 @@ services:
     # A cache can be rebuilt from Postgres at any time, so no data is saved to disk
     command: ["redis-server", "--save", "", "--appendonly", "no"]
 
+  rabbitmq:
+    image: rabbitmq:4-management  # message broker (Phase 8); "-management" adds a web UI
+    container_name: skyflow-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: skyflow
+      RABBITMQ_DEFAULT_PASS: skyflow  # local dev only
+    ports:
+      - "5672:5672"               # where the app sends and receives messages (AMQP)
+      - "15672:15672"             # web UI: http://localhost:15672 (skyflow / skyflow)
+    volumes:
+      - skyflow-rabbitmq:/var/lib/rabbitmq   # queued messages survive a restart
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1  # a FAKE mail server for development (Phase 8)
+    container_name: skyflow-mailpit
+    ports:
+      - "1025:1025"               # SMTP: where the app sends emails
+      - "8025:8025"               # web inbox: http://localhost:8025 (nothing reaches real people)
+
 volumes:
   skyflow-data:
+  skyflow-rabbitmq:

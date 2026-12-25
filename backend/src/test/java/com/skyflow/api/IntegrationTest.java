@@ -1,5 +1,7 @@
 package com.skyflow.api;
 
+import com.skyflow.api.email.EmailQueues;
+import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +39,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * - Stripe is replaced by FakePaymentGateway (no network), but webhook signatures are
  *   checked for real: sendStripeEvent signs each event exactly like Stripe does
  * - Flyway loads only db/migration (not the demo flights in db/demo)
- * - Redis is emptied before every test, like the database
+ * - Redis, RabbitMQ's email queues and the Mailpit inbox are emptied before every test, like the database
+ * - the email relay is off: tests call OutboxRelay.publishPending() when they want emails sent
  * - the hold expiry job is off: tests call BookingService.expireOverdueHolds themselves,
  *   at exact moments, instead of a timer firing at random points mid-test
  *
@@ -45,6 +48,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest(properties = {
         "skyflow.booking.expiry-job.enabled=false",
+        "skyflow.email.relay.enabled=false", // tests call OutboxRelay.publishPending() themselves
+        "spring.rabbitmq.listener.simple.retry.initial-interval=20ms", // retry fast: no 2 s, 6 s, 18 s waits
+        "spring.rabbitmq.listener.simple.retry.max-interval=50ms",
         "spring.flyway.locations=classpath:db/migration", // no demo flights: exact, known data
         "skyflow.stripe.publishable-key=pk_test_fake",
         "skyflow.stripe.webhook-secret=" + IntegrationTest.WEBHOOK_SECRET})
@@ -67,6 +73,12 @@ public abstract class IntegrationTest {
     @Autowired
     protected FakePaymentGateway stripe;
 
+    @Autowired
+    protected MailpitContainer mailpit;
+
+    @Autowired
+    protected AmqpAdmin rabbitAdmin;
+
     /**
      * Redis (cached searches, failed-login counts) is not reset by the SQL script,
      * so empty it too: a copy cached by one test must not leak into the next.
@@ -78,6 +90,9 @@ public abstract class IntegrationTest {
             return null;
         });
         stripe.reset();
+        mailpit.deleteAll();
+        rabbitAdmin.purgeQueue(EmailQueues.QUEUE);
+        rabbitAdmin.purgeQueue(EmailQueues.FAILED_QUEUE);
     }
 
     // ---- Payments ----
