@@ -163,6 +163,8 @@ describe('booking page', () => {
 
     expect(await screen.findByText('✓ Booking confirmed')).toBeInTheDocument()
     expect(startPayment).toHaveBeenCalledWith('XS66RJ', 'Lovelace')
+    // The email address is shown masked, exactly as the server sent it
+    expect(screen.getByText(/We’re emailing your confirmation to/)).toHaveTextContent('a***@example.com')
     expect(document.title).toBe('Booking XS66RJ confirmed · Skyflow')
   })
 
