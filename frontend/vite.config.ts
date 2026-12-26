@@ -15,6 +15,7 @@ export default defineConfig({
   },
   // Vitest (npm test) reuses this same config
   test: {
+    include: ['src/**/*.test.{ts,tsx}'], // e2e/ belongs to Playwright, not Vitest
     environment: 'jsdom', // a fake browser inside Node: no real Chrome needed
     setupFiles: ['./src/test/setup.ts'],
     // Pretend the computer is in Los Angeles, so tests prove flight times stay

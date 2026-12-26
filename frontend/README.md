@@ -62,4 +62,5 @@ so this code never sees or stores it. On startup the app asks
 | `npm run lint` | Check the code for common mistakes (oxlint) |
 | `npm test` | Run all frontend tests once (Vitest + React Testing Library, fake backend) |
 | `npm run test:watch` | Re-run tests automatically while you edit |
+| `npm run test:e2e` | A real browser uses the whole running app (Playwright, tests in `e2e/`) |
 | `npm run preview` | Serve the production build locally |
