@@ -2,9 +2,11 @@
 
 React + TypeScript website for Skyflow, built with Vite.
 
-## Run it locally
+## Run it locally (for coding)
 
-1. Start the database (from the Skyflow folder): `docker compose up -d`
+Just want to see the site? Use `docker compose up --build`, see the main [README](../README.md).
+
+1. Start the database and the other helpers: see "Daily coding" in the main [README](../README.md)
 2. Start the backend (from `backend/`): `./mvnw spring-boot:run`
 3. Start the frontend (from `frontend/`):
    ```bash
@@ -30,7 +32,8 @@ cross-origin call.
 
 This is a single-page app: when it is hosted, the server must answer every
 non-`/api` path with `index.html` ("SPA fallback") so that refreshing
-`/book/6` works. Vite's dev and preview servers already do this.
+`/book/6` works. Vite's dev and preview servers already do this. In Docker,
+`nginx.conf` does it.
 
 ## Code layout
 

@@ -1,4 +1,60 @@
+# All 7 parts of Skyflow (Phase 9).
+#   Whole app:         docker compose up --build   -> http://localhost:3000
+#   Only the helpers:  docker compose up -d postgres redis rabbitmq mailpit   (for daily coding, see README)
+#
+# Inside this file's private network, containers find each other by service name
+# (postgres, redis, ...). "localhost" inside a container means the container itself.
 services:
+
+  # --- Our code: images built from our Dockerfiles ---
+
+  frontend:
+    build: ./frontend
+    image: skyflow-frontend
+    container_name: skyflow-frontend
+    ports:
+      - "3000:80"                 # the website: the only door the browser needs
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  backend:
+    build: ./backend
+    image: skyflow-backend
+    container_name: skyflow-backend
+    # Secrets (Stripe keys) are handed over when the container starts, never put in the image.
+    # Without the file the site still runs; only paying doesn't work.
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:                  # these replace the "localhost" defaults in application.properties
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/skyflow
+      REDIS_HOST: redis
+      RABBITMQ_HOST: rabbitmq
+      SMTP_HOST: mailpit
+      SKYFLOW_SITE_URL: http://localhost:3000   # used for links in emails
+    # No "ports": only nginx and the Stripe CLI talk to it, over the private network
+    depends_on:                   # wait until each one is READY, not just started
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    # /api/health and not /actuator/health: that one also turns red when Redis is down,
+    # but Skyflow keeps working without Redis
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 90s           # booting takes a while: failures don't count yet
+      start_interval: 1s          # ...and check every second, so the frontend starts right away
+
+  # --- Ready-made images ---
+
   postgres:
     image: postgres:17            # official PostgreSQL image, version 17
     container_name: skyflow-db
@@ -10,6 +66,15 @@ services:
       - "5433:5432"               # your Mac's port 5433 -> the container's port 5432 (5432 is taken by a local PostgreSQL 18 install)
     volumes:
       - skyflow-data:/var/lib/postgresql/data   # keeps data even if the container is deleted
+    healthcheck:
+      # -h 127.0.0.1 matters: on the very first start Postgres briefly runs a setup server
+      # that doesn't accept network connections, and that one must not count as ready
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "skyflow", "-d", "skyflow"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s
 
   redis:
     image: redis:8-alpine         # official Redis image: an in-memory key-value store (Phase 7C)
@@ -18,10 +83,20 @@ services:
       - "6379:6379"               # Redis's standard port
     # A cache can be rebuilt from Postgres at any time, so no data is saved to disk
     command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
 
   rabbitmq:
     image: rabbitmq:4-management  # message broker (Phase 8); "-management" adds a web UI
     container_name: skyflow-rabbitmq
+    # RabbitMQ stores its data under the computer's name. Without a fixed name, a new
+    # container gets a random one and can't find the queues saved in the volume.
+    hostname: rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: skyflow
       RABBITMQ_DEFAULT_PASS: skyflow  # local dev only
@@ -30,13 +105,44 @@ services:
       - "15672:15672"             # web UI: http://localhost:15672 (skyflow / skyflow)
     volumes:
       - skyflow-rabbitmq:/var/lib/rabbitmq   # queued messages survive a restart
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
 
   mailpit:
-    image: axllent/mailpit:v1.35.1  # a FAKE mail server for development (Phase 8)
+    image: axllent/mailpit:v1.35.1  # a FAKE mail server for development (Phase 8); has its own health check
     container_name: skyflow-mailpit
     ports:
       - "1025:1025"               # SMTP: where the app sends emails
       - "8025:8025"               # web inbox: http://localhost:8025 (nothing reaches real people)
+
+  stripe:
+    image: stripe/stripe-cli:v1.57.0  # passes Stripe's "payment succeeded" webhooks to the backend (Phase 7B)
+    container_name: skyflow-stripe
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      # Coding with ./mvnw? Point this at your Mac instead, see README
+      FORWARD_TO: ${STRIPE_FORWARD_TO:-http://backend:8080/api/stripe/webhook}
+    # "$$" = a normal "$" that the container's shell reads, so the key never shows up in this file
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if [ -z "$$STRIPE_SECRET_KEY" ]; then
+          echo "No STRIPE_SECRET_KEY in backend/.env: payments are off, everything else works."
+          exit 0
+        fi
+        export STRIPE_API_KEY="$$STRIPE_SECRET_KEY"
+        exec stripe listen --events payment_intent.succeeded --forward-to "$$FORWARD_TO"
+    restart: on-failure
+    depends_on:
+      backend:
+        condition: service_healthy
 
 volumes:
   skyflow-data:
