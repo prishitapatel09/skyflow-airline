@@ -1,0 +1,10 @@
+# Files Docker must not see when it builds the frontend image
+node_modules/
+dist/
+.env
+.env.*
+*.local
+.vscode/
+.idea/
+Dockerfile
+.dockerignore
