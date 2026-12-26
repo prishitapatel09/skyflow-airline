@@ -33,6 +33,18 @@ STRIPE_FORWARD_TO=http://host.docker.internal:8080/api/stripe/webhook docker com
 
 Then `./mvnw spring-boot:run` in `backend/`, `npm run dev` in `frontend/`, and open http://localhost:5173.
 
+## Tests
+
+| What | Command |
+|---|---|
+| Backend (127 tests, needs Docker) | `./mvnw test` in `backend/` |
+| Frontend (93 tests) | `npm test` in `frontend/` |
+| Whole app in a real browser (Playwright) | `docker compose up --build -d`, then `npm run test:e2e` in `frontend/` (first time: `npx playwright install chromium-headless-shell`) |
+
+GitHub Actions runs all of these on every pull request and every push to `main`
+([ci.yml](.github/workflows/ci.yml)). When everything passes on `main`, the two Docker images are
+published to GitHub's container registry, tagged with the commit ID.
+
 ## Version 1 — core user flows
 1. Search flights by origin, destination and date
 2. Choose a flight and book it with passenger details
