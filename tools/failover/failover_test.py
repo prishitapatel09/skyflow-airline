@@ -17,7 +17,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 SITE = "http://localhost:3000"
 INBOX = "http://localhost:8025"
@@ -60,14 +60,24 @@ def check(what, good):
     print(f"  ok: {what}")
 
 
-def leader_and_term():
+def latest_win():
     """The latest "I am the leader now" in the logs. Latest by TIME, not by term: terms start
     again at 1 when all copies restart, and the logs still have the lines from before."""
     wins = [(when, int(term), name) for name in BACKENDS
             for when, term in re.findall(r"^(\S+) .*I am the leader now \(term (\d+)\)",
                                          run("docker", "logs", "--timestamps", f"skyflow-{name}"), re.MULTILINE)]
-    _, term, name = max(wins) if wins else ("", 0, None)
-    return term, name
+    return max(wins) if wins else ("", 0, None)
+
+
+def leader_and_term():
+    return latest_win()[1:]
+
+
+def seconds_between(earlier, later):
+    """Both from Docker's own clock, like 2026-12-27T04:30:20.440123456Z"""
+    def parse(when):
+        return datetime.fromisoformat(when[:26].rstrip("Z") + "+00:00")
+    return (parse(later) - parse(earlier)).total_seconds()
 
 
 def flight():
@@ -136,6 +146,7 @@ def kill_the_leader():
     seats_before = int(sql(seats))
     unpaid = book(flight_id)
     waiting = book(flight_id)
+    started = str(int(time.time()))
     customer = Customer(flight_id)
     customer.start()
     time.sleep(2)
@@ -144,8 +155,9 @@ def kill_the_leader():
     request_email(waiting)  # only a leader passes this on
     sql(f"UPDATE bookings SET hold_expires_at = now() - interval '1 minute' WHERE reference = '{unpaid}'")
     wait_for("another copy is the leader", lambda: leader_and_term() != (term, old), 20)
-    new_term, new = leader_and_term()
-    print(f"     leader: {new}, term {new_term}")
+    won_at, new_term, new = latest_win()
+    died_at = run("docker", "inspect", f"skyflow-{old}", "--format", "{{.State.FinishedAt}}").strip()
+    print(f"     leader: {new}, term {new_term}, {seconds_between(died_at, won_at):.1f} s after the old one died")
     wait_for("the new leader passed on the waiting email, and it arrived", lambda: emails(waiting) == 1, 20)
 
     restarted = str(int(time.time()))  # only look at log lines from now on
@@ -159,6 +171,9 @@ def kill_the_leader():
     customer.join()
     print(f"     customer: {len(customer.times)} requests, {customer.bookings} bookings, "
           f"{len(customer.errors)} failed, slowest {max(customer.times):.2f} s {customer.errors[:3]}")
+    if customer.errors:
+        print("     nginx says: " + "\n       ".join(re.findall(
+            r"\[error\].*", run("docker", "logs", "--since", started, "skyflow-frontend"))))
     # A request that was INSIDE the killed copy at that very moment can be lost: 1 is allowed
     check("the customer could keep searching and booking", len(customer.errors) <= 1 and customer.bookings > 3)
     check("still the same leader", leader_and_term() == (new_term, new))
