@@ -1,0 +1,62 @@
+// The contract between the backend (server) and the email service (client).
+// Both projects generate their Java code from THIS file, so they can't drift apart.
+//
+// Changing it safely: only ADD fields, with new numbers. Never reuse or renumber one:
+// on the wire a field is just its number, and an older service may still be running.
+syntax = "proto3";
+
+package skyflow.booking.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_package = "com.skyflow.proto.booking.v1";
+
+service BookingEmailService {
+  // Everything needed to write one email. NOT_FOUND if there is no such note.
+  rpc GetBookingEmail(GetBookingEmailRequest) returns (BookingEmail);
+
+  // "This email went out", so a repeated message is skipped. Calling it twice is harmless.
+  rpc MarkEmailSent(MarkEmailSentRequest) returns (MarkEmailSentResponse);
+}
+
+message GetBookingEmailRequest {
+  int64 outbox_id = 1;
+}
+
+message BookingEmail {
+  EmailKind kind = 1;
+  bool already_sent = 2;
+  string to = 3;
+  string booking_reference = 4;
+  repeated Passenger passengers = 5;
+  int64 total_cents = 6;  // money as whole cents: no rounding surprises
+  string flight_number = 7;
+  Airport origin = 8;
+  Airport destination = 9;
+  google.protobuf.Timestamp departure_time = 10;
+  google.protobuf.Timestamp arrival_time = 11;
+}
+
+enum EmailKind {
+  EMAIL_KIND_UNSPECIFIED = 0;  // proto rule: 0 means "not set"
+  EMAIL_KIND_BOOKING_CONFIRMED = 1;
+  EMAIL_KIND_BOOKING_CANCELLED = 2;
+}
+
+message Passenger {
+  string first_name = 1;
+  string last_name = 2;
+}
+
+message Airport {
+  string code = 1;
+  string city = 2;
+  string time_zone = 3;  // "America/New_York"
+}
+
+message MarkEmailSentRequest {
+  int64 outbox_id = 1;
+}
+
+message MarkEmailSentResponse {}

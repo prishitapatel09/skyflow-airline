@@ -1,4 +1,4 @@
-package com.skyflow.api;
+package com.skyflow.email;
 
 import org.testcontainers.containers.GenericContainer;
 import tools.jackson.databind.JsonNode;

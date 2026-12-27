@@ -1,0 +1,16 @@
+# Files Docker must not see when it builds the email service image
+
+# Secrets: passed in when the container RUNS, never baked into the image
+.env
+.env.*
+
+# Built again inside Docker
+target/
+
+# Not needed for the build
+.idea/
+.vscode/
+*.iml
+HELP.md
+Dockerfile
+.dockerignore

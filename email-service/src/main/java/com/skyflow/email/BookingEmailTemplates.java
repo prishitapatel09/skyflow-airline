@@ -1,9 +1,10 @@
-package com.skyflow.api.email;
+package com.skyflow.email;
 
-import com.skyflow.api.booking.Booking;
-import com.skyflow.api.booking.Passenger;
-import com.skyflow.api.flight.Flight;
+import com.google.protobuf.Timestamp;
+import com.skyflow.proto.booking.v1.Airport;
+import com.skyflow.proto.booking.v1.BookingEmail;
 
+import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -27,13 +28,14 @@ public final class BookingEmailTemplates {
     private BookingEmailTemplates() {
     }
 
-    public static EmailContent confirmation(Booking booking, String siteUrl) {
-        Flight flight = booking.getFlight();
-        String route = flight.getOrigin().getCity() + " → " + flight.getDestination().getCity();
-        String departs = local(flight.getDepartureTime(), flight.getOrigin().zoneId(), WHEN);
-        String arrives = local(flight.getArrivalTime(), flight.getDestination().zoneId(), WHEN);
-        String subject = "Booking " + booking.getReference() + " confirmed: " + route + " on "
-                + local(flight.getDepartureTime(), flight.getOrigin().zoneId(), DAY);
+    public static EmailContent confirmation(BookingEmail booking, String siteUrl) {
+        Airport origin = booking.getOrigin();
+        Airport destination = booking.getDestination();
+        String route = origin.getCity() + " → " + destination.getCity();
+        String departs = local(booking.getDepartureTime(), origin, WHEN);
+        String arrives = local(booking.getArrivalTime(), destination, WHEN);
+        String subject = "Booking " + booking.getBookingReference() + " confirmed: " + route + " on "
+                + local(booking.getDepartureTime(), origin, DAY);
 
         String text = """
                 Hi %s,
@@ -51,10 +53,10 @@ public final class BookingEmailTemplates {
                 (you'll need the booking reference and a passenger's last name)
 
                 Skyflow
-                """.formatted(firstName(booking), booking.getReference(), flight.getFlightNumber(),
-                flight.getOrigin().getCity(), flight.getOrigin().getCode(),
-                flight.getDestination().getCity(), flight.getDestination().getCode(),
-                departs, flight.getOrigin().getCity(), arrives, flight.getDestination().getCity(),
+                """.formatted(firstName(booking), booking.getBookingReference(), booking.getFlightNumber(),
+                origin.getCity(), origin.getCode(),
+                destination.getCity(), destination.getCode(),
+                departs, origin.getCity(), arrives, destination.getCity(),
                 passengerNames(booking), money(booking), siteUrl);
 
         String html = page("Your booking is confirmed ✈️", firstName(booking), """
@@ -66,10 +68,10 @@ public final class BookingEmailTemplates {
                    (you'll need the booking reference and a passenger's last name)</p>
                 """.formatted(
                 row("Booking reference", "<strong style=\"font-size:18px;letter-spacing:2px\">"
-                        + htmlEscape(booking.getReference()) + "</strong>"),
-                row("Flight", htmlEscape(flight.getFlightNumber() + " · " + route)),
-                row("Departs", htmlEscape(departs + " (" + flight.getOrigin().getCode() + ")")),
-                row("Arrives", htmlEscape(arrives + " (" + flight.getDestination().getCode() + ")")),
+                        + htmlEscape(booking.getBookingReference()) + "</strong>"),
+                row("Flight", htmlEscape(booking.getFlightNumber() + " · " + route)),
+                row("Departs", htmlEscape(departs + " (" + origin.getCode() + ")")),
+                row("Arrives", htmlEscape(arrives + " (" + destination.getCode() + ")")),
                 row("Passengers", htmlEscape(passengerNames(booking))),
                 row("Total paid", htmlEscape(money(booking))),
                 htmlEscape(siteUrl)));
@@ -77,11 +79,12 @@ public final class BookingEmailTemplates {
         return new EmailContent(subject, text, html);
     }
 
-    public static EmailContent cancellation(Booking booking) {
-        Flight flight = booking.getFlight();
-        String trip = flight.getFlightNumber() + ", " + flight.getOrigin().getCity() + " → "
-                + flight.getDestination().getCity() + ", " + local(flight.getDepartureTime(), flight.getOrigin().zoneId(), DAY);
-        String subject = "Booking " + booking.getReference() + " cancelled: " + money(booking) + " refunded";
+    public static EmailContent cancellation(BookingEmail booking) {
+        Airport origin = booking.getOrigin();
+        Airport destination = booking.getDestination();
+        String trip = booking.getFlightNumber() + ", " + origin.getCity() + " → "
+                + destination.getCity() + ", " + local(booking.getDepartureTime(), origin, DAY);
+        String subject = "Booking " + booking.getBookingReference() + " cancelled: " + money(booking) + " refunded";
 
         String text = """
                 Hi %s,
@@ -92,13 +95,13 @@ public final class BookingEmailTemplates {
                 5 to 10 business days to show up.
 
                 Skyflow
-                """.formatted(firstName(booking), booking.getReference(), trip, money(booking));
+                """.formatted(firstName(booking), booking.getBookingReference(), trip, money(booking));
 
         String html = page("Your booking is cancelled", firstName(booking), """
                 <p>Your booking <strong>%s</strong> (%s) has been cancelled.</p>
                 <p>We've refunded <strong>%s</strong> to your card. Depending on your bank,
                    it can take 5 to 10 business days to show up.</p>
-                """.formatted(htmlEscape(booking.getReference()), htmlEscape(trip), htmlEscape(money(booking))));
+                """.formatted(htmlEscape(booking.getBookingReference()), htmlEscape(trip), htmlEscape(money(booking))));
 
         return new EmailContent(subject, text, html);
     }
@@ -118,22 +121,22 @@ public final class BookingEmailTemplates {
         return "<tr><td style=\"color:#4a5b6d\">" + htmlEscape(label) + "</td><td>" + safeHtmlValue + "</td></tr>";
     }
 
-    private static String firstName(Booking booking) {
-        return booking.getPassengers().getFirst().getFirstName();
+    private static String firstName(BookingEmail booking) {
+        return booking.getPassengers(0).getFirstName();
     }
 
-    private static String passengerNames(Booking booking) {
-        return booking.getPassengers().stream()
+    private static String passengerNames(BookingEmail booking) {
+        return booking.getPassengersList().stream()
                 .map(p -> p.getFirstName() + " " + p.getLastName())
                 .collect(Collectors.joining(", "));
     }
 
-    private static String money(Booking booking) {
-        return NumberFormat.getCurrencyInstance(Locale.US).format(booking.getTotalPrice()); // $578.00
+    private static String money(BookingEmail booking) {
+        return NumberFormat.getCurrencyInstance(Locale.US).format(BigDecimal.valueOf(booking.getTotalCents(), 2)); // $578.00
     }
 
     /** Times in the airport's own time zone: "8:00 AM" in Boston, whatever the server's zone. */
-    private static String local(Instant instant, ZoneId zone, DateTimeFormatter format) {
-        return instant.atZone(zone).format(format);
+    private static String local(Timestamp time, Airport airport, DateTimeFormatter format) {
+        return Instant.ofEpochSecond(time.getSeconds()).atZone(ZoneId.of(airport.getTimeZone())).format(format);
     }
 }

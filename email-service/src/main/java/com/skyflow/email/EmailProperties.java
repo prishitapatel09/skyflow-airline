@@ -1,4 +1,4 @@
-package com.skyflow.api.email;
+package com.skyflow.email;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;

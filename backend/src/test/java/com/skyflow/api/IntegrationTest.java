@@ -39,8 +39,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * - Stripe is replaced by FakePaymentGateway (no network), but webhook signatures are
  *   checked for real: sendStripeEvent signs each event exactly like Stripe does
  * - Flyway loads only db/migration (not the demo flights in db/demo)
- * - Redis, RabbitMQ's email queues and the Mailpit inbox are emptied before every test, like the database
- * - the email relay is off: tests call OutboxRelay.publishPending() when they want emails sent
+ * - Redis and RabbitMQ's email queues are emptied before every test, like the database
+ * - the email relay is off: tests call OutboxRelay.publishPending() when they want messages sent
  * - the hold expiry job is off: tests call BookingService.expireOverdueHolds themselves,
  *   at exact moments, instead of a timer firing at random points mid-test
  *
@@ -49,8 +49,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "skyflow.booking.expiry-job.enabled=false",
         "skyflow.email.relay.enabled=false", // tests call OutboxRelay.publishPending() themselves
-        "spring.rabbitmq.listener.simple.retry.initial-interval=20ms", // retry fast: no 2 s, 6 s, 18 s waits
-        "spring.rabbitmq.listener.simple.retry.max-interval=50ms",
         "spring.flyway.locations=classpath:db/migration", // no demo flights: exact, known data
         "skyflow.stripe.publishable-key=pk_test_fake",
         "skyflow.stripe.webhook-secret=" + IntegrationTest.WEBHOOK_SECRET})
@@ -74,9 +72,6 @@ public abstract class IntegrationTest {
     protected FakePaymentGateway stripe;
 
     @Autowired
-    protected MailpitContainer mailpit;
-
-    @Autowired
     protected AmqpAdmin rabbitAdmin;
 
     /**
@@ -90,7 +85,6 @@ public abstract class IntegrationTest {
             return null;
         });
         stripe.reset();
-        mailpit.deleteAll();
         rabbitAdmin.purgeQueue(EmailQueues.QUEUE);
         rabbitAdmin.purgeQueue(EmailQueues.FAILED_QUEUE);
     }

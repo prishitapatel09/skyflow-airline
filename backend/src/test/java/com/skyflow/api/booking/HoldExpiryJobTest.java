@@ -5,13 +5,15 @@ import org.junit.jupiter.api.Test;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /** The job keeps going while batches come back full, then stops. */
 class HoldExpiryJobTest {
 
     private final BookingService service = mock(BookingService.class);
-    private final HoldExpiryJob job = new HoldExpiryJob(service);
+    private boolean leader = true;
+    private final HoldExpiryJob job = new HoldExpiryJob(service, () -> leader);
 
     @Test
     void runsAnotherBatchWhileTheLastOneWasFull() {
@@ -29,5 +31,14 @@ class HoldExpiryJobTest {
         job.expireOverdueHolds();
 
         verify(service, times(1)).expireOverdueHolds(100);
+    }
+
+    @Test
+    void aCopyThatIsNotTheLeaderDoesNothing() {
+        leader = false;
+
+        job.expireOverdueHolds();
+
+        verifyNoInteractions(service);
     }
 }

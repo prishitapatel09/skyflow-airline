@@ -1,9 +1,47 @@
-# All 7 parts of Skyflow (Phase 9).
+# All of Skyflow: 10 containers (Phases 9 and 11).
 #   Whole app:         docker compose up --build   -> http://localhost:3000
 #   Only the helpers:  docker compose up -d postgres redis rabbitmq mailpit   (for daily coding, see README)
 #
 # Inside this file's private network, containers find each other by service name
 # (postgres, redis, ...). "localhost" inside a container means the container itself.
+
+# What the three backend copies have in common ("&name" saves a block, "*name" repeats it)
+x-backend: &backend
+  image: skyflow-backend          # built once, by backend-1
+  pull_policy: never              # it's ours: never look for it on Docker Hub
+  # Secrets (Stripe keys) are handed over when the container starts, never put in the image.
+  # Without the file the site still runs; only paying doesn't work.
+  env_file:
+    - path: ./backend/.env
+      required: false
+  networks:
+    default:
+      aliases: [backend]          # the shared name
+  mem_limit: 768m
+  # No "ports": only our other containers talk to it, over the private network
+  depends_on:                     # wait until each one is READY, not just started
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+  # /api/health and not /actuator/health: that one also turns red when Redis is down,
+  # but Skyflow keeps working without Redis
+  healthcheck:
+    test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+    interval: 10s
+    timeout: 3s
+    retries: 3
+    start_period: 90s             # booting takes a while: failures don't count yet
+    start_interval: 1s            # ...and check every second, so the frontend starts right away
+
+x-backend-settings: &backend-settings   # these replace the "localhost" defaults in application.properties
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/skyflow
+  REDIS_HOST: redis
+  RABBITMQ_HOST: rabbitmq
+  GRPC_ADDRESS: 0.0.0.0           # let the other containers call us over gRPC
+
 services:
 
   # --- Our code: images built from our Dockerfiles ---
@@ -15,43 +53,65 @@ services:
     ports:
       - "3000:80"                 # the website: the only door the browser needs
     depends_on:
-      backend:
+      backend-1:
+        condition: service_healthy
+      backend-2:
+        condition: service_healthy
+      backend-3:
         condition: service_healthy
 
-  backend:
-    build: ./backend
-    image: skyflow-backend
-    container_name: skyflow-backend
-    # Secrets (Stripe keys) are handed over when the container starts, never put in the image.
-    # Without the file the site still runs; only paying doesn't work.
-    env_file:
-      - path: ./backend/.env
-        required: false
-    environment:                  # these replace the "localhost" defaults in application.properties
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/skyflow
-      REDIS_HOST: redis
+  # Three copies of the same backend. Each has its own name, so they can vote for a leader
+  # (only the leader runs the background jobs). All three also answer to the shared name
+  # "backend": nginx, the email service and Stripe use that one and get any copy.
+  backend-1:
+    <<: *backend
+    build:
+      context: ./backend
+      additional_contexts:
+        proto: ./proto
+    container_name: skyflow-backend-1
+    environment:
+      <<: *backend-settings
+      NODE_ID: backend-1
+      ELECTION_PEERS: backend-2:9090,backend-3:9090
+
+  backend-2:
+    <<: *backend
+    container_name: skyflow-backend-2
+    environment:
+      <<: *backend-settings
+      NODE_ID: backend-2
+      ELECTION_PEERS: backend-1:9090,backend-3:9090
+
+  backend-3:
+    <<: *backend
+    container_name: skyflow-backend-3
+    environment:
+      <<: *backend-settings
+      NODE_ID: backend-3
+      ELECTION_PEERS: backend-1:9090,backend-2:9090
+
+  # Takes email jobs from RabbitMQ, asks a backend for the details (gRPC), sends the email.
+  # Doesn't wait for the backends: if they're down, it just retries.
+  email-service:
+    build:
+      context: ./email-service
+      additional_contexts:
+        proto: ./proto
+    image: skyflow-email-service
+    container_name: skyflow-email-service
+    environment:
       RABBITMQ_HOST: rabbitmq
       SMTP_HOST: mailpit
-      SKYFLOW_SITE_URL: http://localhost:3000   # used for links in emails
-    # No "ports": only nginx and the Stripe CLI talk to it, over the private network
-    depends_on:                   # wait until each one is READY, not just started
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      # Coding with ./mvnw? Point this at your Mac instead, see README
+      BACKEND_GRPC_TARGET: ${BACKEND_GRPC_TARGET:-dns:///backend:9090}
+      SKYFLOW_SITE_URL: ${SKYFLOW_SITE_URL:-http://localhost:3000}   # used for links in emails
+    mem_limit: 512m
+    depends_on:
       rabbitmq:
         condition: service_healthy
       mailpit:
         condition: service_healthy
-    # /api/health and not /actuator/health: that one also turns red when Redis is down,
-    # but Skyflow keeps working without Redis
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
-      interval: 10s
-      timeout: 3s
-      retries: 3
-      start_period: 90s           # booting takes a while: failures don't count yet
-      start_interval: 1s          # ...and check every second, so the frontend starts right away
 
   # --- Ready-made images ---
 
@@ -141,7 +201,7 @@ services:
         exec stripe listen --events payment_intent.succeeded --forward-to "$$FORWARD_TO"
     restart: on-failure
     depends_on:
-      backend:
+      backend-1:
         condition: service_healthy
 
 volumes:

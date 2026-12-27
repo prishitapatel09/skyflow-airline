@@ -15,10 +15,12 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * The RabbitMQ setup, created by the app on startup if missing:
  *
- *   exchange "skyflow.email" --(send)--> queue "skyflow.email.send" --> EmailWorker
+ *   exchange "skyflow.email" --(send)--> queue "skyflow.email.send" --> the email service
  *                                              | a message that failed every retry
  *                                              v
  *   exchange "skyflow.email.dead-letter" --> queue "skyflow.email.failed"  (kept for a human to look at)
+ *
+ * The email service declares exactly the same: whoever starts first creates them.
  *
  * An exchange is RabbitMQ's post office: it routes each message into queues. "Durable"
  * queues and messages survive a RabbitMQ restart.

@@ -81,14 +81,15 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-data-redis</artifactId>
 		</dependency>
-		<!-- RabbitMQ + email (Phase 8) -->
+		<!-- RabbitMQ: hands email jobs to the email service (Phases 8 and 11) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-rabbitmq</artifactId>
 		</dependency>
+		<!-- gRPC: the email service asks for booking details; the backend copies elect a leader (Phase 11) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-mail</artifactId>
+			<artifactId>spring-boot-starter-grpc-server</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>com.stripe</groupId>
@@ -135,6 +136,17 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+			<!-- Turns .proto files into Java classes: the shared contract + our own election -->
+			<plugin>
+				<groupId>io.github.ascopes</groupId>
+				<artifactId>protobuf-maven-plugin</artifactId>
+				<configuration>
+					<sourceDirectories>
+						<sourceDirectory>${project.basedir}/../proto</sourceDirectory>
+						<sourceDirectory>${project.basedir}/src/main/proto</sourceDirectory>
+					</sourceDirectories>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>

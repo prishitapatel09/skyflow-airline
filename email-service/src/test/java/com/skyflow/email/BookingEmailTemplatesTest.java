@@ -1,25 +1,18 @@
-package com.skyflow.api.email;
+package com.skyflow.email;
 
-import com.skyflow.api.TestData;
-import com.skyflow.api.booking.Booking;
-import com.skyflow.api.booking.Passenger;
+import com.skyflow.proto.booking.v1.BookingEmail;
+import com.skyflow.proto.booking.v1.EmailKind;
+import com.skyflow.proto.booking.v1.Passenger;
 import org.junit.jupiter.api.Test;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** The email texts on their own: no Spring, no mail server. */
 class BookingEmailTemplatesTest {
 
-    private static Booking booking(String firstName) {
-        Instant now = Instant.parse("2026-12-22T12:00:00Z");
-        return new Booking("XS66RJ", TestData.sf101(), "a@example.com",
-                List.of(new Passenger(firstName, "Patel", LocalDate.of(2002, 5, 14))),
-                new BigDecimal("289.00"), now, now.plusSeconds(600));
+    private static BookingEmail booking(String firstName) {
+        return FakeBackend.booking("XS66RJ", EmailKind.EMAIL_KIND_BOOKING_CONFIRMED)
+                .setPassengers(0, Passenger.newBuilder().setFirstName(firstName).setLastName("Patel")).build();
     }
 
     @Test

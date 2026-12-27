@@ -1,0 +1,39 @@
+// How the backend copies choose ONE leader among themselves (Phase 11).
+// Only backends speak this, so it lives here and not in the shared proto/ folder.
+// The rules are in ElectionNode.java.
+syntax = "proto3";
+
+package skyflow.election.v1;
+
+option java_multiple_files = true;
+option java_package = "com.skyflow.proto.election.v1";
+
+service ElectionService {
+  // "The leader is gone. May I be the leader for this term?"
+  // With trial = true: "WOULD you say yes?" Nobody's vote or term changes.
+  rpc RequestVote(VoteRequest) returns (VoteReply);
+
+  // The leader, every second: "I'm still alive."
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatReply);
+}
+
+message VoteRequest {
+  int64 term = 1;
+  string candidate_id = 2;
+  bool trial = 3;
+}
+
+message VoteReply {
+  int64 term = 1;  // the voter's term: if it's higher, the candidate is out of date
+  bool granted = 2;
+}
+
+message HeartbeatRequest {
+  int64 term = 1;
+  string leader_id = 2;
+}
+
+message HeartbeatReply {
+  int64 term = 1;
+  bool accepted = 2;
+}

@@ -1,4 +1,4 @@
-package com.skyflow.api.email;
+package com.skyflow.email;
 
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
