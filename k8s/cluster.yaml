@@ -1,0 +1,10 @@
+# The Kubernetes cluster itself, on your own computer (Phase 12). k3d runs it inside one Docker container.
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: skyflow
+servers: 1
+ports:
+  # http://localhost:3100 -> the cluster's front door (Ingress). 127.0.0.1 = only this computer
+  - port: 127.0.0.1:3100:80
+    nodeFilters: [loadbalancer]

@@ -1,0 +1,5 @@
+# A folder for everything of ours inside the cluster
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: skyflow

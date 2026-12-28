@@ -1,0 +1,32 @@
+# The list of everything Skyflow needs. "kubectl kustomize k8s" prints it all as one file.
+# Don't apply this by hand: ./k8s/up.sh also creates the passwords and fills in the image versions.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: skyflow
+resources:
+  - namespace.yaml
+  - backend.yaml
+  - email-service.yaml
+  - frontend.yaml
+  - postgres.yaml
+  - redis.yaml
+  - rabbitmq.yaml
+  - mailpit.yaml
+  - stripe.yaml
+  - ingress.yaml
+  - network-policies.yaml
+
+# Normal settings (a ConfigMap). Its name gets a fingerprint of the content, so changing
+# a setting here also restarts the programs that use it. Passwords are NOT here: see up.sh.
+configMapGenerator:
+  - name: skyflow-settings
+    literals:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/skyflow
+      - REDIS_HOST=redis
+      - RABBITMQ_HOST=rabbitmq
+      - GRPC_ADDRESS=0.0.0.0
+      # All three copies get the same list; each one skips itself
+      - ELECTION_PEERS=backend-0.backend-peers:9090,backend-1.backend-peers:9090,backend-2.backend-peers:9090
+      - BACKEND_GRPC_TARGET=dns:///backend:9090
+      - SMTP_HOST=mailpit
+      - SKYFLOW_SITE_URL=http://localhost:3100

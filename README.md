@@ -21,6 +21,31 @@ service, PostgreSQL, Redis, RabbitMQ, Mailpit and the Stripe CLI. Stop them with
    ```
 3. Run `docker compose up --build` again.
 
+## Run it on Kubernetes
+
+Kubernetes also looks after the app: it restarts a crashed or frozen copy, and updates the copies one by one.
+You need Docker, `kubectl` and [k3d](https://k3d.io) (`brew install kubectl k3d`). It runs next to the
+Docker version with its own database, but stop that one first (`docker compose stop`) to save memory.
+
+```bash
+./k8s/up.sh
+```
+
+Then open http://localhost:3100. Emails: http://mail.localhost:3100. After changing code, run it again:
+only what changed is replaced, without downtime.
+
+| I want to | Command |
+|---|---|
+| See all copies | `kubectl -n skyflow get pods` |
+| Read the backends' logs | `kubectl -n skyflow logs -l app=backend --prefix -f` |
+| Go back to the previous version | `kubectl -n skyflow rollout undo statefulset/backend` |
+| Pause it (data stays) | `k3d cluster stop skyflow` |
+| Delete it **with its data** | `k3d cluster delete skyflow` |
+
+The files in [k8s/](k8s/) explain each part. Passwords are random and exist only inside the cluster; the
+Stripe test keys come from `backend/.env`. Kubernetes keeps 3 backends *alive*; our own election still
+decides which one runs the background jobs.
+
 ## Daily coding (instant reload)
 
 Run only the helpers in Docker, and our code directly on your computer (Java 25, Node 20.19+):
@@ -50,10 +75,11 @@ Then `./mvnw spring-boot:run` in `backend/`, `npm run dev` in `frontend/`, and o
 
 | What | Command |
 |---|---|
-| Backend (135 tests, needs Docker) | `./mvnw test` in `backend/` |
+| Backend (138 tests, needs Docker) | `./mvnw test` in `backend/` |
 | Email service (8 tests, needs Docker) | `./mvnw test` in `email-service/` |
 | Frontend (93 tests) | `npm test` in `frontend/` |
 | Whole app in a real browser (Playwright) | `docker compose up --build -d`, then `npm run test:e2e` in `frontend/` (first time: `npx playwright install chromium-headless-shell`) |
+| Crash, freeze, update and roll back on Kubernetes | `./k8s/up.sh`, then `python3 tools/failover/kubernetes_test.py` |
 | Kill the leader and the email service on purpose | `docker compose up --build -d`, then `python3 tools/failover/failover_test.py` |
 
 GitHub Actions runs all of these on every pull request and every push to `main`

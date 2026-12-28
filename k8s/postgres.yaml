@@ -1,0 +1,54 @@
+# The database. One copy, and its files are on a disk that outlives the pod.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+spec:
+  replicas: 1
+  serviceName: postgres
+  selector:
+    matchLabels: {app: postgres}
+  template:
+    metadata:
+      labels: {app: postgres}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: postgres
+          image: postgres:17
+          ports:
+            - {name: postgres, containerPort: 5432}
+          env:
+            - {name: POSTGRES_DB, value: skyflow}
+            - {name: POSTGRES_USER, value: skyflow}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: skyflow-passwords, key: postgres}}
+            - {name: PGDATA, value: /var/lib/postgresql/data/files}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+          # -h 127.0.0.1: the setup server of the very first start must not count as ready
+          readinessProbe:
+            exec: {command: [pg_isready, -h, 127.0.0.1, -U, skyflow, -d, skyflow]}
+            periodSeconds: 3
+            timeoutSeconds: 3
+          # No liveness check on purpose: restarting a busy database makes things worse.
+          # If Postgres crashes, Kubernetes restarts it anyway.
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 512Mi}
+  volumeClaimTemplates:           # "give me a disk of 1 GB" (a persistent volume)
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 1Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  selector: {app: postgres}
+  ports:
+    - {name: postgres, port: 5432}

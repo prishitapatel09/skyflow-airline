@@ -1,0 +1,43 @@
+# Takes email jobs from RabbitMQ, asks a backend for the details, sends the email.
+# Nobody calls it, so it has no Service.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: email-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: email-service}
+  template:
+    metadata:
+      labels: {app: email-service}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 1000}
+      containers:
+        - name: email-service
+          image: skyflow-email-service:dev
+          imagePullPolicy: Never
+          ports:
+            - {name: health, containerPort: 8081}
+          envFrom:
+            - configMapRef: {name: skyflow-settings}
+          env:
+            - name: RABBITMQ_PASSWORD
+              valueFrom: {secretKeyRef: {name: skyflow-passwords, key: rabbitmq}}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: health}
+            periodSeconds: 2
+            timeoutSeconds: 2
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: health}
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+            terminationGracePeriodSeconds: 5
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}

@@ -1,0 +1,19 @@
+# The front door: the only way in from outside. It picks the program by the address in the browser.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: skyflow
+spec:
+  rules:
+    - host: localhost             # http://localhost:3100 -> the website
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: {service: {name: frontend, port: {name: http}}}
+    - host: mail.localhost        # http://mail.localhost:3100 -> the fake inbox
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: {service: {name: mailpit, port: {name: inbox}}}

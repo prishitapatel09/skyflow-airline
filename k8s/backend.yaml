@@ -1,0 +1,100 @@
+# The backend: 3 copies. A StatefulSet and not a Deployment, because it gives the copies fixed
+# names (backend-0, backend-1, backend-2), and they need those to vote for a leader.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: backend
+spec:
+  replicas: 3
+  serviceName: backend-peers
+  podManagementPolicy: Parallel   # start all three at once. Updates still go one by one
+  selector:
+    matchLabels: {app: backend}
+  template:
+    metadata:
+      labels: {app: backend}
+    spec:
+      enableServiceLinks: false   # don't add old-style variables like REDIS_PORT=tcp://...
+      automountServiceAccountToken: false   # the app never talks to Kubernetes, so give it no key
+      # Stopping: 8 s in preStop + up to 20 s to finish requests. Killed after 35 s
+      terminationGracePeriodSeconds: 35
+      securityContext: {runAsNonRoot: true, runAsUser: 1000}
+      # Runs before the backend: wait for the database. Otherwise the backend crashes at
+      # start, and Kubernetes waits longer and longer between tries.
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:17
+          command: [sh, -c, "until pg_isready -q -h postgres -U skyflow; do sleep 1; done"]
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+      containers:
+        - name: backend
+          image: skyflow-backend:dev
+          imagePullPolicy: Never  # up.sh puts our images into the cluster; never look on Docker Hub
+          ports:
+            - {name: http, containerPort: 8080}
+            - {name: grpc, containerPort: 9090}
+          envFrom:
+            - configMapRef: {name: skyflow-settings}
+            - secretRef: {name: stripe-keys, optional: true}   # without it only paying doesn't work
+          env:
+            - name: NODE_ID       # this copy's own name, e.g. backend-0
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom: {secretKeyRef: {name: skyflow-passwords, key: postgres}}
+            - name: RABBITMQ_PASSWORD
+              valueFrom: {secretKeyRef: {name: skyflow-passwords, key: rabbitmq}}
+            - name: SKYFLOW_JWT_SECRET
+              valueFrom: {secretKeyRef: {name: skyflow-passwords, key: jwt}}
+
+          # "Have you finished booting?" Up to 3 minutes. The other two wait until this one says yes.
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 2
+            timeoutSeconds: 2
+            failureThreshold: 90
+          # "Can you take customers?" No twice in a row -> no new customers until it says yes again.
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: http}
+            periodSeconds: 2
+            timeoutSeconds: 2
+            failureThreshold: 2
+          # "Are you stuck?" No 3 times in a row -> restart.
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+            terminationGracePeriodSeconds: 5   # a stuck program can't stop nicely, so don't wait 35 s
+          lifecycle:
+            # Before stopping, keep working for 8 s: by then everyone's address book has forgotten us
+            preStop: {sleep: {seconds: 8}}
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}   # reserved for each copy (100m = a tenth of a CPU)
+            limits: {cpu: "2", memory: 768Mi}      # more memory than this -> restarted
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+---
+# "backend" = the address of every copy that is READY. clusterIP None: the name gives the copies'
+# real addresses instead of one shared address, so nginx and gRPC can skip a dead one themselves.
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+spec:
+  clusterIP: None
+  selector: {app: backend}
+  ports:
+    - {name: http, port: 8080}
+    - {name: grpc, port: 9090}
+---
+# "backend-0.backend-peers" = one particular copy, for the election.
+# It must also work before a copy is ready.
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-peers
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: {app: backend}
+  ports:
+    - {name: grpc, port: 9090}

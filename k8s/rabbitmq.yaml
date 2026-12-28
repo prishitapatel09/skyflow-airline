@@ -1,0 +1,49 @@
+# The message queue. A StatefulSet, because it saves its data under its own name (rabbitmq-0),
+# and on a disk, so waiting emails survive a restart.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: rabbitmq
+spec:
+  replicas: 1
+  serviceName: rabbitmq
+  selector:
+    matchLabels: {app: rabbitmq}
+  template:
+    metadata:
+      labels: {app: rabbitmq}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:4-management
+          ports:
+            - {name: amqp, containerPort: 5672}
+          env:
+            - {name: RABBITMQ_DEFAULT_USER, value: skyflow}
+            - name: RABBITMQ_DEFAULT_PASS
+              valueFrom: {secretKeyRef: {name: skyflow-passwords, key: rabbitmq}}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/rabbitmq}
+          readinessProbe:
+            tcpSocket: {port: amqp}
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 512Mi}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 1Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+spec:
+  selector: {app: rabbitmq}
+  ports:
+    - {name: amqp, port: 5672}

@@ -1,0 +1,71 @@
+# Who may talk to whom inside the cluster. First everything is closed, then each rule
+# opens one door. The important one: gRPC (9090) has no login, so only our own programs may use it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: closed-by-default
+spec:
+  podSelector: {}                 # {} = every pod here
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: front-door
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app, operator: In, values: [frontend, mailpit]}
+  ingress:
+    - from:
+        # Traefik, the program behind the Ingress. It lives in Kubernetes' own namespace
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}
+      ports: [{port: 80}, {port: 8025}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend
+spec:
+  podSelector: {matchLabels: {app: backend}}
+  ingress:
+    - from:                       # the website's API
+        - podSelector: {matchExpressions: [{key: app, operator: In, values: [frontend, stripe]}]}
+      ports: [{port: 8080}]
+    - from:                       # gRPC: votes between the copies, and the email service's questions
+        - podSelector: {matchExpressions: [{key: app, operator: In, values: [backend, email-service]}]}
+      ports: [{port: 9090}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: database-and-cache
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app, operator: In, values: [postgres, redis]}
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: backend}}}]
+      ports: [{port: 5432}, {port: 6379}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rabbitmq
+spec:
+  podSelector: {matchLabels: {app: rabbitmq}}
+  ingress:
+    - from:
+        - podSelector: {matchExpressions: [{key: app, operator: In, values: [backend, email-service]}]}
+      ports: [{port: 5672}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mail-server
+spec:
+  podSelector: {matchLabels: {app: mailpit}}
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: email-service}}}]
+      ports: [{port: 1025}]
