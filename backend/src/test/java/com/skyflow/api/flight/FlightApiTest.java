@@ -14,6 +14,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class FlightApiTest extends IntegrationTest {
 
+    /** Kubernetes can't log in, so its two questions are open to everyone. Nothing else in there is. */
+    @Test
+    void kubernetesCanAskIfWeAreHealthy() throws Exception {
+        mockMvc.perform(get("/actuator/health/liveness")).andExpect(status().isOk());
+        mockMvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk());
+        mockMvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
+    }
+
     @Test
     void healthIsUp() throws Exception {
         mockMvc.perform(get("/api/health"))

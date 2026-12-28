@@ -37,7 +37,7 @@ public class SecurityConfig {
                         .permitAll()
                         // Stripe can't log in: its webhook calls are checked by their signature instead
                         .requestMatchers(HttpMethod.POST, "/api/stripe/webhook").permitAll()
-                        .requestMatchers("/actuator/health", "/error").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/*", "/error").permitAll()
                         // Everything else (/api/auth/me, /api/me/bookings...) needs a key card
                         .anyRequest().authenticated())
 

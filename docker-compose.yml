@@ -107,6 +107,13 @@ services:
       BACKEND_GRPC_TARGET: ${BACKEND_GRPC_TARGET:-dns:///backend:9090}
       SKYFLOW_SITE_URL: ${SKYFLOW_SITE_URL:-http://localhost:3000}   # used for links in emails
     mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/actuator/health/liveness"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s
     depends_on:
       rabbitmq:
         condition: service_healthy
