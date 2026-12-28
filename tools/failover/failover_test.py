@@ -102,23 +102,26 @@ def emails(reference):
 
 
 class Customer(threading.Thread):
-    """Searches about 10 times a second and books about once a second, whatever happens."""
+    """Searches about 10 times a second and books every 10th time, whatever happens."""
 
-    def __init__(self, flight_id):
+    def __init__(self, flight_id, book_every=10):
         super().__init__(daemon=True)
+        self.book_every = book_every
         self.flight_id, self.active, self.times, self.errors, self.bookings = flight_id, True, [], [], 0
 
     def run(self):
         while self.active:
             start = time.time()
+            what = "search"
             try:
-                if len(self.times) % 10 == 9:
+                if len(self.times) % self.book_every == self.book_every - 1:
+                    what = "booking"
                     book(self.flight_id)
                     self.bookings += 1
                 else:
                     call("GET", f"{SITE}/api/flights/{self.flight_id}")
             except (urllib.error.URLError, OSError) as error:
-                self.errors.append(str(error))
+                self.errors.append(f"{what}: {error}")
             self.times.append(time.time() - start)
             time.sleep(0.1)
 

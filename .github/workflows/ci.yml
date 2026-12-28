@@ -1,8 +1,8 @@
-# CI/CD (Phase 10). GitHub runs this on every push to main and on every pull request.
+# CI/CD (Phases 10 and 12). GitHub runs this on every push to main and on every pull request.
 #
 #   backend  ─┐
-#   email    ─┼─> e2e ──> publish (only on main)
-#   frontend ─┘
+#   email    ─┼─┬─> e2e ────────┬─> publish (only on main)
+#   frontend ─┘ └─> kubernetes ─┘
 #
 # If a job fails, the jobs after it don't run: broken code never becomes an image.
 name: CI
@@ -116,9 +116,35 @@ jobs:
           compression-level: 0    # already compressed
           retention-days: 1
 
+  kubernetes:
+    name: Kubernetes tests
+    needs: [backend, email-service, frontend]
+    runs-on: ubuntu-latest        # kubectl is already on it
+    timeout-minutes: 25
+    env:
+      K3D: https://github.com/k3d-io/k3d/releases/download/v5.9.0/k3d-linux-amd64
+      K3D_SHA256: 06d8f25bc3a971c4eb29e0ff08429b180402db0f4dec838c9eac427e296800a0
+    steps:
+      - uses: actions/checkout@v7
+      # The fingerprint check makes sure we run exactly the file we chose
+      - run: |
+          curl -fsSL "$K3D" -o k3d
+          echo "$K3D_SHA256  k3d" | sha256sum --check
+          sudo install k3d /usr/local/bin/k3d
+          rm k3d
+      - run: ./k8s/up.sh
+      # Crash, freeze and update the backends on purpose, while customers are booking
+      - run: python3 tools/failover/kubernetes_test.py
+      - if: failure()
+        run: |
+          kubectl -n skyflow get pods,events
+          for app in backend email-service frontend postgres rabbitmq; do
+            kubectl -n skyflow logs -l "app=$app" --all-containers --prefix --tail=100 || true
+          done
+
   publish:
     name: Publish images
-    needs: e2e
+    needs: [e2e, kubernetes]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
