@@ -1,6 +1,7 @@
 package com.skyflow.email;
 
 import com.skyflow.email.MailpitContainer.Email;
+import com.skyflow.proto.booking.v1.BookingEmailServiceGrpc.BookingEmailServiceBlockingStub;
 import com.skyflow.proto.booking.v1.EmailKind;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 
@@ -73,6 +75,10 @@ class EmailServiceTest {
     private MailpitContainer mailpit;
     @Autowired
     private FakeBackend backend;
+    @Autowired
+    private BookingEmailServiceBlockingStub stub;
+    @Autowired
+    private JavaMailSender mail;
 
     @BeforeEach
     void startClean() {
@@ -154,5 +160,16 @@ class EmailServiceTest {
         await().atMost(Duration.ofSeconds(10)).until(() ->
                 rabbitAdmin.getQueueInfo(EmailQueues.FAILED_QUEUE).getMessageCount() == 1);
         assertThat(mailpit.inbox()).isEmpty();
+    }
+
+    @Test
+    void whenEmailsAreSwitchedOffNothingIsSentAndNothingWaits() {
+        backend.notes.put(1L, FakeBackend.booking("XS66RJ", EmailKind.EMAIL_KIND_BOOKING_CONFIRMED).build());
+        EmailProperties off = new EmailProperties(false, "Skyflow <bookings@skyflow.test>", "https://skyflow.example");
+
+        new BookingEmails(stub, mail, off).send(1);
+
+        assertThat(mailpit.inbox()).isEmpty();
+        assertThat(backend.notes.get(1L).getAlreadySent()).isTrue();
     }
 }

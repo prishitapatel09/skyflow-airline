@@ -52,8 +52,14 @@ public class BookingEmails {
             case EMAIL_KIND_UNSPECIFIED, UNRECOGNIZED ->
                     throw new AmqpRejectAndDontRequeueException("Unknown kind of email in note " + outboxId);
         };
-        mail.send(toMime(booking.getTo(), email)); // throws if the mail server fails: RabbitMQ retries
-        log.info("Sent {} email for booking {}", booking.getKind(), booking.getBookingReference());
+        if (properties.enabled()) {
+            mail.send(toMime(booking.getTo(), email)); // throws if the mail server fails: RabbitMQ retries
+            log.info("Sent {} email for booking {}", booking.getKind(), booking.getBookingReference());
+        } else {
+            log.info("Emails are switched off: {} email for booking {} not sent", booking.getKind(),
+                    booking.getBookingReference());
+        }
+        // Also when switched off: turning emails on later must not send months-old ones
         markSent(outboxId);
     }
 
