@@ -90,7 +90,7 @@ describe('search page', () => {
   })
 
   it('shows the backend’s error message', async () => {
-    vi.mocked(searchFlights).mockRejectedValue(new ApiError(502, 'Could not reach the Skyflow server. Is the backend running?'))
+    vi.mocked(searchFlights).mockRejectedValue(new ApiError(502, 'Could not reach the Skyflow server. Please try again in a moment.'))
     renderSearch('/?from=BOS&to=LAX&date=2027-01-10')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the Skyflow server')

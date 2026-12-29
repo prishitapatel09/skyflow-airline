@@ -5,6 +5,7 @@ import { AuthProvider } from './auth/AuthProvider'
 import { useAuth } from './auth/authContext'
 import { withNext } from './auth/safeNext'
 import { ApiStatusBadge } from './components/ApiStatusBadge'
+import { DemoNotices } from './components/DemoNotices'
 import { BookingRoute } from './pages/BookingRoute'
 import { LoginPage } from './pages/LoginPage'
 import { ManageRoute } from './pages/ManageBookingPage'
@@ -48,6 +49,7 @@ function Shell() {
 
   return (
     <div className="app">
+      <DemoNotices />
       <header className="site-header">
         <div className="header-top">
           <Link to="/" className="brand">

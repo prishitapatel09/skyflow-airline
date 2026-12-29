@@ -111,7 +111,7 @@ export function SearchPage() {
       {/* aria-live: screen readers announce changes here (e.g. "2 flights") */}
       <div className="search-results" aria-live="polite">
         {state.status === 'idle' && !airportsError && (
-          <p className="notice">Choose where you're flying and when. (Sample flights run Jan 10–15, 2027.)</p>
+          <p className="notice">Choose where you're flying and when. (There are sample flights every day for the next 3 months.)</p>
         )}
 
         {state.status === 'invalid-link' && (

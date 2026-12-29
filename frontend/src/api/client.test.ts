@@ -65,7 +65,7 @@ describe('request()', () => {
     fakeFetch(502) // what Vite's proxy sends when Spring Boot is down
     const error = await errorFrom(request('/api/flights'))
     expect(error.status).toBe(502)
-    expect(error.message).toBe('Could not reach the Skyflow server. Is the backend running?')
+    expect(error.message).toBe('Could not reach the Skyflow server. Please try again in a moment.')
   })
 
   it('shows our own server’s 503 message instead of "unreachable"', async () => {

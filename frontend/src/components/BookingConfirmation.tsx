@@ -1,4 +1,5 @@
 import type { Booking } from '../api/types'
+import { isDemo } from '../demo'
 import { BookingDetails } from './BookingDetails'
 
 type Props = {
@@ -19,9 +20,13 @@ export function BookingConfirmation({ booking, onDone, onManage }: Props) {
       <p className="hint">
         Keep this reference and a passenger’s last name: you’ll need both to view or cancel your trip.
       </p>
-      <p className="hint">
-        We’re emailing your confirmation to <strong>{booking.contactEmail}</strong>.
-      </p>
+      {isDemo() ? (
+        <p className="hint">On a real airline you’d also get an email now. This demo doesn’t send any.</p>
+      ) : (
+        <p className="hint">
+          We’re emailing your confirmation to <strong>{booking.contactEmail}</strong>.
+        </p>
+      )}
 
       <div className="confirmation-body">
         <BookingDetails booking={booking} />

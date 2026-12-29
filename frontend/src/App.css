@@ -976,3 +976,15 @@ button:focus-visible {
 .payment-waiting {
   margin-top: 16px;
 }
+
+/* ---------- Online demo only ---------- */
+.demo-note {
+  margin: 0 0 20px;
+  padding: 8px 14px;
+  border: 1px solid #f3d9a6;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #6b4700;
+  font-size: 0.85rem;
+  text-align: center;
+}

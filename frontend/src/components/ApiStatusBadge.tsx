@@ -8,7 +8,7 @@ type ApiStatus = 'checking' | 'up' | 'down'
 const STATUS_LABEL: Record<ApiStatus, string> = {
   checking: 'checking…',
   up: 'UP',
-  down: 'DOWN (is the backend running?)',
+  down: 'DOWN',
 }
 
 /** Small "API status: UP" pill: asks GET /api/health once when it appears. */

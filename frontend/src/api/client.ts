@@ -1,6 +1,7 @@
+import { watchIfSlow } from './slowRequests'
 import type { ProblemDetail } from './types'
 
-const UNREACHABLE = 'Could not reach the Skyflow server. Is the backend running?'
+const UNREACHABLE = 'Could not reach the Skyflow server. Please try again in a moment.'
 
 /**
  * Thrown for every failed API call, so pages handle errors one way:
@@ -29,11 +30,11 @@ export class ApiError extends Error {
 export async function request<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   let response: Response
   try {
-    response = await fetch(path, {
+    response = await watchIfSlow(fetch(path, {
       method: options.method ?? 'GET',
       headers: options.body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    })
+    }))
   } catch {
     // fetch only throws when there was no response at all
     throw new ApiError(0, UNREACHABLE)
