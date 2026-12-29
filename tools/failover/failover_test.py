@@ -81,8 +81,11 @@ def seconds_between(earlier, later):
 
 
 def flight():
-    day = date.today() + timedelta(days=14)
-    return call("GET", f"{SITE}/api/flights?from=SEA&to=BOS&date={day}")[0]
+    """The emptiest flight of a week. The tests book dozens of seats, and a sold-out flight would
+    look like a failure."""
+    days = [date.today() + timedelta(days=14 + n) for n in range(7)]
+    flights = [f for day in days for f in call("GET", f"{SITE}/api/flights?from=SEA&to=BOS&date={day}")]
+    return max(flights, key=lambda f: f["availableSeats"])
 
 
 def book(flight_id):
