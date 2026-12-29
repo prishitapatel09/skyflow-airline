@@ -1,10 +1,10 @@
 # CI/CD (Phases 10 and 12). GitHub runs this on every push to main and on every pull request.
 #
 #   backend  ─┐
-#   email    ─┼─┬─> e2e ────────┬─> publish (only on main)
+#   email    ─┼─┬─> e2e ────────┬─> publish ─> deploy (these two only on main)
 #   frontend ─┘ └─> kubernetes ─┘
 #
-# If a job fails, the jobs after it don't run: broken code never becomes an image.
+# If a job fails, the jobs after it don't run: broken code never becomes an image and never goes online.
 name: CI
 
 on:
@@ -168,3 +168,51 @@ jobs:
               docker push "$repo/$part:$tag"
             done
           done
+
+  deploy:
+    name: Put online
+    needs: publish
+    # BACKEND_HOST is set by azure/setup.sh. Without it (for example in a copy of this project) nothing is deployed.
+    if: github.ref == 'refs/heads/main' && vars.BACKEND_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: deploy           # one at a time
+    permissions:
+      contents: read
+      id-token: write             # may ask GitHub for the signed note that Azure trusts (no stored password)
+    steps:
+      - uses: actions/checkout@v7
+
+      # Backend and email service -> Azure
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - run: ./azure/deploy.sh "$GITHUB_SHA"
+
+      # Website -> Vercel, after the backend, so new pages never meet an old backend
+      - uses: actions/setup-node@v7
+        if: vars.SITE_URL != ''
+        with:
+          node-version: 24
+      - if: vars.SITE_URL != ''
+        working-directory: frontend
+        env:
+          BACKEND_HOST: ${{ vars.BACKEND_HOST }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VITE_DEMO: "true"       # shows the "not a real airline" note and the "waking up" message
+        run: |
+          sed -i "s/BACKEND_HOST/$BACKEND_HOST/" vercel.json
+          vercel() { npx --yes vercel@69.10.0 "$@" --token="$VERCEL_TOKEN"; }
+          vercel pull --yes --environment=production
+          vercel build --prod
+          vercel deploy --prebuilt --prod
+
+      # The whole way, like a visitor: Vercel -> Azure -> Neon
+      - if: vars.SITE_URL != ''
+        run: curl --silent --show-error --fail --retry 10 --retry-delay 5 --retry-all-errors --max-time 120 "$SITE_URL/api/airports"
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}

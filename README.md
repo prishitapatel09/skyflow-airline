@@ -46,6 +46,30 @@ The files in [k8s/](k8s/) explain each part. Passwords are random and exist only
 Stripe test keys come from `backend/.env`. Kubernetes keeps 3 backends *alive*; our own election still
 decides which one runs the background jobs.
 
+## Put it online
+
+The online version is made to cost almost nothing: it **sleeps when nobody visits**.
+
+| Part | Where | When nobody visits |
+|---|---|---|
+| Website | Vercel, which also passes `/api` on to Azure | always there (only files) |
+| Backend, email service and Redis | one app on Azure Container Apps, at most 1 copy | asleep after 5 minutes |
+| PostgreSQL | Neon | asleep, data is kept |
+| RabbitMQ | CloudAMQP | always there |
+
+The price: the first visitor waits while the backend starts. Payments use Stripe's test mode, and
+emails are switched off (sending real ones needs an own domain).
+
+1. Make free accounts at Azure, Neon, CloudAMQP and Vercel, then run `az login` and `gh auth login`.
+2. Run `./azure/setup.sh`. It creates everything in Azure, asks for the secrets and stores them there.
+3. In `frontend/`: `npx vercel link`. Then store `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (both in
+   `frontend/.vercel/project.json`) and a `VERCEL_TOKEN` as GitHub Actions secrets, and the website's
+   address as the variable `SITE_URL`.
+
+From then on every push to `main` goes online by itself, after all tests have passed.
+GitHub needs no Azure password for that: it identifies itself with a short-lived token (OIDC).
+Delete it all with `az group delete --name skyflow-airline`.
+
 ## Daily coding (instant reload)
 
 Run only the helpers in Docker, and our code directly on your computer (Java 25, Node 20.19+):
@@ -75,16 +99,16 @@ Then `./mvnw spring-boot:run` in `backend/`, `npm run dev` in `frontend/`, and o
 
 | What | Command |
 |---|---|
-| Backend (138 tests, needs Docker) | `./mvnw test` in `backend/` |
-| Email service (8 tests, needs Docker) | `./mvnw test` in `email-service/` |
-| Frontend (93 tests) | `npm test` in `frontend/` |
+| Backend (141 tests, needs Docker) | `./mvnw test` in `backend/` |
+| Email service (9 tests, needs Docker) | `./mvnw test` in `email-service/` |
+| Frontend (97 tests) | `npm test` in `frontend/` |
 | Whole app in a real browser (Playwright) | `docker compose up --build -d`, then `npm run test:e2e` in `frontend/` (first time: `npx playwright install chromium-headless-shell`) |
 | Crash, freeze, update and roll back on Kubernetes | `./k8s/up.sh`, then `python3 tools/failover/kubernetes_test.py` |
 | Kill the leader and the email service on purpose | `docker compose up --build -d`, then `python3 tools/failover/failover_test.py` |
 
 GitHub Actions runs all of these on every pull request and every push to `main`
 ([ci.yml](.github/workflows/ci.yml)). When everything passes on `main`, the three Docker images are
-published to GitHub's container registry, tagged with the commit ID.
+published to GitHub's container registry, tagged with the commit ID, and then put online.
 
 ## Version 1 — core user flows
 1. Search flights by origin, destination and date
@@ -92,7 +116,7 @@ published to GitHub's container registry, tagged with the commit ID.
 3. View or cancel my booking with a booking reference
 
 ## Out of scope (for now)
-Payments, seat maps, loyalty points, multi-city trips
+Seat maps, loyalty points, multi-city trips
 
 ## Main things (nouns) in the system
 Airport, Flight, Booking, Passenger
