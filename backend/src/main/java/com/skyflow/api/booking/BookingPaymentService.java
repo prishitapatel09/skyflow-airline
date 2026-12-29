@@ -77,6 +77,11 @@ public class BookingPaymentService {
      */
     @Transactional
     public void paymentSucceeded(StripeEvent event) {
+        if (event.site() != null && !event.site().equals(stripe.site())) {
+            // Without this check, the laptop would refund the online site's payments as "unknown booking"
+            log.info("Stripe event {} belongs to the Skyflow called {}: not ours", event.id(), event.site());
+            return;
+        }
         Instant now = clock.instant();
         if (!processedEvents.firstTime(event.id(), event.type(), now)) {
             log.info("Stripe event {} was already handled: ignoring the repeat", event.id());

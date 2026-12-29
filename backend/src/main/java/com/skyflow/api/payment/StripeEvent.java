@@ -7,8 +7,9 @@ package com.skyflow.api.payment;
  * @param type             e.g. "payment_intent.succeeded"
  * @param paymentIntentId  pi_...
  * @param bookingReference from the metadata we attached when creating the payment
+ * @param site             which Skyflow created the payment (also metadata); null if it doesn't say
  * @param amountReceived   in cents
  */
 public record StripeEvent(String id, String type, String paymentIntentId, String bookingReference,
-                          long amountReceived) {
+                          String site, long amountReceived) {
 }

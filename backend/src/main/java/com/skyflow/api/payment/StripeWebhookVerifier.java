@@ -52,6 +52,7 @@ public class StripeWebhookVerifier {
             JsonNode event = JsonMapper.shared().readTree(payload);
             JsonNode object = event.path("data").path("object");
             JsonNode reference = object.path("metadata").path("booking_reference");
+            JsonNode site = object.path("metadata").path("site");
             String id = event.path("id").asString();
             String type = event.path("type").asString();
             String paymentIntentId = object.path("id").asString();
@@ -60,6 +61,7 @@ public class StripeWebhookVerifier {
             }
             return new StripeEvent(id, type, paymentIntentId,
                     reference.isMissingNode() ? null : reference.asString(),
+                    site.isMissingNode() ? null : site.asString(),
                     object.path("amount_received").asLong());
         } catch (RuntimeException e) {
             throw new BadRequestException("Unreadable Stripe event");

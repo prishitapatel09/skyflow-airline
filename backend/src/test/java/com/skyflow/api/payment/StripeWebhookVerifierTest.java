@@ -23,7 +23,7 @@ class StripeWebhookVerifierTest {
                                  "metadata": {"booking_reference": "ABC123"}}}}""";
 
     private final StripeWebhookVerifier verifier =
-            new StripeWebhookVerifier(new StripeProperties("", "", SECRET));
+            new StripeWebhookVerifier(new StripeProperties("", "", SECRET, "local"));
 
     private static String sign(String payload, long time, String secret) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");
@@ -40,7 +40,7 @@ class StripeWebhookVerifierTest {
     void aCorrectlySignedEventIsReadIntoItsParts() throws Exception {
         StripeEvent event = verifier.verify(EVENT, sign(EVENT, now(), SECRET));
 
-        assertThat(event).isEqualTo(new StripeEvent("evt_1", "payment_intent.succeeded", "pi_1", "ABC123", 57800));
+        assertThat(event).isEqualTo(new StripeEvent("evt_1", "payment_intent.succeeded", "pi_1", "ABC123", null, 57800));
     }
 
     @Test
@@ -66,7 +66,7 @@ class StripeWebhookVerifierTest {
 
     @Test
     void withoutAWebhookSecretTheEndpointSaysItIsNotSetUp() {
-        StripeWebhookVerifier notSetUp = new StripeWebhookVerifier(new StripeProperties("", "", ""));
+        StripeWebhookVerifier notSetUp = new StripeWebhookVerifier(new StripeProperties("", "", "", "local"));
 
         assertThatThrownBy(() -> notSetUp.verify(EVENT, "t=1,v1=00"))
                 .isInstanceOf(ServiceUnavailableException.class);
@@ -74,7 +74,7 @@ class StripeWebhookVerifierTest {
 
     @Test
     void withoutStripeKeysPaymentsSayTheyAreNotSetUpInsteadOfCrashing() {
-        StripePaymentGateway gateway = new StripePaymentGateway(new StripeProperties("", "", ""));
+        StripePaymentGateway gateway = new StripePaymentGateway(new StripeProperties("", "", "", "local"));
 
         assertThatThrownBy(() -> gateway.createPayment("ABC123", 57800, "key"))
                 .isInstanceOf(ServiceUnavailableException.class)

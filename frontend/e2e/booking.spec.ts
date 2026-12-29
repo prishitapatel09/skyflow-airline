@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 // They stop before the card is charged, so CI needs no Stripe keys. Payments are
 // covered by the backend tests, with a fake Stripe.
 
-/** Two weeks from now, "YYYY-MM-DD". There are demo flights every day until March 31, 2027. */
+/** Two weeks from now, "YYYY-MM-DD". There are always demo flights for the next 90 days. */
 function twoWeeksFromNow(): string {
   const date = new Date()
   date.setDate(date.getDate() + 14)

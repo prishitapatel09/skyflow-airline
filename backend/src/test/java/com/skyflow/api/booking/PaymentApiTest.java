@@ -218,6 +218,17 @@ class PaymentApiTest extends IntegrationTest {
     // ---- Cancelling after paying ----
 
     @Test
+    void aPaymentMadeOnAnotherSkyflowIsLeftAlone() throws Exception {
+        // The laptop and the online site share one Stripe account, so each hears about the other's payments
+        String event = paymentSucceeded("evt_other_site", "pi_other_site", "ZZZZZZ", 28900)
+                .replace("\"booking_reference\"", "\"site\": \"online\", \"booking_reference\"");
+
+        sendStripeEvent(event).andExpect(status().isOk());
+
+        assertThat(stripe.refunds).isEmpty();
+    }
+
+    @Test
     void cancellingAPaidBookingRefundsItAndGivesTheSeatsBack() throws Exception {
         String reference = holdTwoSeats("SF101");
         payFor(reference, "Patel");

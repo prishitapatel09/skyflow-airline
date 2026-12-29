@@ -29,6 +29,7 @@ public class StripePaymentGateway implements PaymentGateway {
                 .addPaymentMethodType("card")
                 // So the webhook can tell us WHICH booking was paid
                 .putMetadata("booking_reference", bookingReference)
+                .putMetadata("site", properties.site())
                 .build();
         try {
             PaymentIntent intent = client().paymentIntents().create(params, withKey(idempotencyKey));

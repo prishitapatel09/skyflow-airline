@@ -37,6 +37,7 @@ spec:
             - configMapRef: {name: skyflow-settings}
             - secretRef: {name: stripe-keys, optional: true}   # without it only paying doesn't work
           env:
+            - {name: SKYFLOW_SITE_NAME, value: kubernetes}   # its own payments, apart from the Docker version's
             - name: NODE_ID       # this copy's own name, e.g. backend-0
               valueFrom: {fieldRef: {fieldPath: metadata.name}}
             - name: SPRING_DATASOURCE_PASSWORD
