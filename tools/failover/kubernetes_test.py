@@ -38,7 +38,9 @@ base.sql = sql
 
 
 def pod(name):
-    return json.loads(kube("get", "pod", name, "-o", "json"))
+    """Empty when it doesn't exist: that's normal for a moment, while Kubernetes replaces it."""
+    found = kube("get", "pod", name, "--ignore-not-found", "-o", "json").strip()
+    return json.loads(found) if found else {"metadata": {"uid": None}, "status": {}}
 
 
 def is_ready(name):
@@ -46,7 +48,8 @@ def is_ready(name):
 
 
 def restarts(name):
-    return pod(name)["status"]["containerStatuses"][0]["restartCount"]
+    # A brand-new pod has no container yet, so no restarts either
+    return sum(c["restartCount"] for c in pod(name)["status"].get("containerStatuses", []))
 
 
 def leader():
