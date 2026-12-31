@@ -9,7 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 GROUP=skyflow-airline                 # everything lives in here, apart from your other projects
-LOCATION=${LOCATION:-eastus2}
+LOCATION=${LOCATION:-eastus}         # student accounts may only use a few regions; this is one of them
 REPO=prishitapatel09/skyflow-airline
 [ "$(git branch --show-current)" = main ] || { echo "Please switch to the main branch first."; exit 1; }
 
