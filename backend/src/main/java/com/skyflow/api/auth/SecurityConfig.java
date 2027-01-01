@@ -38,6 +38,8 @@ public class SecurityConfig {
                         // Stripe can't log in: its webhook calls are checked by their signature instead
                         .requestMatchers(HttpMethod.POST, "/api/stripe/webhook").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/*", "/error").permitAll()
+                        // Prometheus can't log in. This page only exists where METRICS_PAGES turns it on, never online
+                        .requestMatchers(HttpMethod.GET, "/actuator/prometheus").permitAll()
                         // Everything else (/api/auth/me, /api/me/bookings...) needs a key card
                         .anyRequest().authenticated())
 

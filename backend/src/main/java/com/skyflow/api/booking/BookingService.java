@@ -37,12 +37,13 @@ public class BookingService {
     private final PaymentGateway payments;
     private final FlightSearchCache searchCache;
     private final EmailOutbox emails;
+    private final BookingMetrics metrics;
     private final SecureRandom random = new SecureRandom();
 
     public BookingService(BookingRepository bookings, FlightRepository flights, Clock clock,
                           @Value("${skyflow.booking.hold-duration:10m}") Duration holdDuration,
                           PaymentGateway payments, FlightSearchCache searchCache,
-                          EmailOutbox emails) {
+                          EmailOutbox emails, BookingMetrics metrics) {
         this.bookings = bookings;
         this.flights = flights;
         this.clock = clock;
@@ -50,6 +51,7 @@ public class BookingService {
         this.payments = payments;
         this.searchCache = searchCache;
         this.emails = emails;
+        this.metrics = metrics;
     }
 
     /**
@@ -94,7 +96,9 @@ public class BookingService {
                 now, now.plus(holdDuration));
         booking.belongTo(userId);
 
-        return BookingResponse.from(bookings.save(booking));
+        Booking saved = bookings.save(booking);
+        metrics.count(BookingMetrics.Event.HELD);
+        return BookingResponse.from(saved);
     }
 
     @Transactional(readOnly = true)
@@ -118,6 +122,7 @@ public class BookingService {
         List<Booking> overdue = bookings.lockOverdueHolds(clock.instant(), limit);
         for (Booking booking : overdue) {
             booking.expire();
+            metrics.count(BookingMetrics.Event.EXPIRED);
             flights.releaseSeats(booking.getFlight().getId(), booking.getPassengerCount());
             searchCache.forget(booking.getFlight());
         }
@@ -168,6 +173,7 @@ public class BookingService {
             emails.add(booking.getId(), EmailKind.BOOKING_CANCELLED, now);
         }
         booking.cancel(now);
+        metrics.count(BookingMetrics.Event.CANCELLED);
         flights.releaseSeats(booking.getFlight().getId(), booking.getPassengerCount());
         searchCache.forget(booking.getFlight());
         return BookingResponse.from(booking);

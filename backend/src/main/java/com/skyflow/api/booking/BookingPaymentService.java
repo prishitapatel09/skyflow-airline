@@ -35,10 +35,11 @@ public class BookingPaymentService {
     private final StripeProperties stripe;
     private final Clock clock;
     private final EmailOutbox emails;
+    private final BookingMetrics metrics;
 
     public BookingPaymentService(BookingService bookingService, BookingRepository bookings, PaymentGateway payments,
                                  ProcessedStripeEvents processedEvents, StripeProperties stripe, Clock clock,
-                                 EmailOutbox emails) {
+                                 EmailOutbox emails, BookingMetrics metrics) {
         this.bookingService = bookingService;
         this.bookings = bookings;
         this.payments = payments;
@@ -46,6 +47,7 @@ public class BookingPaymentService {
         this.stripe = stripe;
         this.clock = clock;
         this.emails = emails;
+        this.metrics = metrics;
     }
 
     @Transactional
@@ -119,6 +121,7 @@ public class BookingPaymentService {
         // and the job hasn't run yet: nobody else can have them, so confirming is safe.
         booking.attachPayment(event.paymentIntentId());
         booking.markPaid(now);
+        metrics.count(BookingMetrics.Event.CONFIRMED);
         // Same transaction: if this commit fails, there's no email for a booking that isn't confirmed
         emails.add(booking.getId(), EmailKind.BOOKING_CONFIRMED, now);
         log.info("Booking {} paid and confirmed", booking.getReference());

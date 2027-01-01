@@ -8,6 +8,7 @@ import com.skyflow.api.flight.FlightRepository;
 import com.skyflow.api.email.EmailOutbox;
 import com.skyflow.api.flight.FlightSearchCache;
 import com.skyflow.api.payment.PaymentGateway;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -74,7 +75,8 @@ class BookingServiceTest {
     private BookingService serviceAt(Instant now) {
         // Constructor injection pays off: no Spring needed, just pass in the fakes
         return new BookingService(bookings, flights, Clock.fixed(now, ZoneOffset.UTC), Duration.ofMinutes(10),
-                payments, searchCache, emails);
+                payments, searchCache, emails,
+                new BookingMetrics(new SimpleMeterRegistry()));
     }
 
     private static CreateBookingRequest twoPassengerRequest(Long flightId, String email) {

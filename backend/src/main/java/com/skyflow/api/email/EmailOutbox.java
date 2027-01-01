@@ -47,6 +47,11 @@ public class EmailOutbox {
                 limit);
     }
 
+    /** How many notes RabbitMQ doesn't have yet. */
+    int countUnpublished() {
+        return jdbc.queryForObject("SELECT count(*) FROM email_outbox WHERE published_at IS NULL", Integer.class);
+    }
+
     void markPublished(long id, Instant now) {
         jdbc.update("UPDATE email_outbox SET published_at = ? WHERE id = ?", Timestamp.from(now), id);
     }
