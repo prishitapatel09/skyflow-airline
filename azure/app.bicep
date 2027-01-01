@@ -23,11 +23,11 @@ param stripePublishableKey string
 @secure()
 param stripeWebhookSecret string
 
-resource environment 'Microsoft.App/managedEnvironments@2025-01-01' existing = {
+resource environment 'Microsoft.App/managedEnvironments@2026-07-01' existing = {
   name: 'skyflow-env'
 }
 
-resource app 'Microsoft.App/containerApps@2025-01-01' = {
+resource app 'Microsoft.App/containerApps@2026-07-01' = {
   name: 'skyflow'
   location: location
   properties: {

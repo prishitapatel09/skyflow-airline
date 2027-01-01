@@ -12,7 +12,7 @@ show --output json | jq --arg v "$version" --arg images "$images" '
     | .containers |= map(if .name == "redis" then . else .image = "\($images)/\(.name):\($v)" end))}}' > change.json
 trap 'rm -f change.json' EXIT
 id=$(show --query id --output tsv)
-az rest --method patch --url "https://management.azure.com$id?api-version=2025-01-01" --body @change.json --output none
+az rest --method patch --url "https://management.azure.com$id?api-version=2026-07-01" --body @change.json --output none
 
 # The old version answers visitors until the new one is ready. If it never is, this fails and
 # visitors keep the old version.

@@ -18,10 +18,11 @@ resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
 }
 
 // The place container apps run in. Without visitors it costs nothing.
-resource environment 'Microsoft.App/managedEnvironments@2025-01-01' = {
+resource environment 'Microsoft.App/managedEnvironments@2026-07-01' = {
   name: 'skyflow-env'
   location: location
   properties: {
+    environmentMode: 'WorkloadProfiles' // the default, 'Express', allows only one container per app; we have three
     appLogsConfiguration: {
       destination: 'log-analytics'
       logAnalyticsConfiguration: {
