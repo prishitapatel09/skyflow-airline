@@ -104,7 +104,7 @@ resource app 'Microsoft.App/containerApps@2026-07-01' = {
           resources: { cpu: json('0.25'), memory: '0.5Gi' }
           env: [
             { name: 'SPRING_RABBITMQ_ADDRESSES', secretRef: 'rabbitmq-url' }
-            { name: 'SKYFLOW_EMAILS_ENABLED', value: 'false' } // needs our own domain, see README
+            { name: 'SKYFLOW_EMAILS_ENABLED', value: 'false' } // needs our own domain, see docs/DEVELOPMENT.md
           ]
         }
         {

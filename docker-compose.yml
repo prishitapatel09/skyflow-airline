@@ -1,6 +1,6 @@
 # All of Skyflow: 10 containers (Phases 9 and 11).
 #   Whole app:         docker compose up --build   -> http://localhost:3000
-#   Only the helpers:  docker compose up -d postgres redis rabbitmq mailpit   (for daily coding, see README)
+#   Only the helpers:  docker compose up -d postgres redis rabbitmq mailpit   (for daily coding, see docs/DEVELOPMENT.md)
 #
 # Inside this file's private network, containers find each other by service name
 # (postgres, redis, ...). "localhost" inside a container means the container itself.
@@ -103,7 +103,7 @@ services:
     environment:
       RABBITMQ_HOST: rabbitmq
       SMTP_HOST: mailpit
-      # Coding with ./mvnw? Point this at your Mac instead, see README
+      # Coding with ./mvnw? Point this at your Mac instead, see docs/DEVELOPMENT.md
       BACKEND_GRPC_TARGET: ${BACKEND_GRPC_TARGET:-dns:///backend:9090}
       SKYFLOW_SITE_URL: ${SKYFLOW_SITE_URL:-http://localhost:3000}   # used for links in emails
     mem_limit: 512m
@@ -194,7 +194,7 @@ services:
       - path: ./backend/.env
         required: false
     environment:
-      # Coding with ./mvnw? Point this at your Mac instead, see README
+      # Coding with ./mvnw? Point this at your Mac instead, see docs/DEVELOPMENT.md
       FORWARD_TO: ${STRIPE_FORWARD_TO:-http://backend:8080/api/stripe/webhook}
     # "$$" = a normal "$" that the container's shell reads, so the key never shows up in this file
     entrypoint: ["/bin/sh", "-c"]

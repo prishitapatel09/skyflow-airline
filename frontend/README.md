@@ -6,7 +6,7 @@ React + TypeScript website for Skyflow, built with Vite.
 
 Just want to see the site? Use `docker compose up --build`, see the main [README](../README.md).
 
-1. Start the database and the other helpers: see "Daily coding" in the main [README](../README.md)
+1. Start the database and the other helpers: see "Daily coding" in the [developer guide](../docs/DEVELOPMENT.md)
 2. Start the backend (from `backend/`): `./mvnw spring-boot:run`
 3. Start the frontend (from `frontend/`):
    ```bash
