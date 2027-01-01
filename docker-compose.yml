@@ -1,5 +1,6 @@
 # All of Skyflow: 10 containers (Phases 9 and 11).
 #   Whole app:         docker compose up --build   -> http://localhost:3000
+#   With monitoring:  docker compose --profile monitoring up --build   -> dashboard: http://localhost:3001
 #   Only the helpers:  docker compose up -d postgres redis rabbitmq mailpit   (for daily coding, see docs/DEVELOPMENT.md)
 #
 # Inside this file's private network, containers find each other by service name
@@ -41,6 +42,7 @@ x-backend-settings: &backend-settings   # these replace the "localhost" defaults
   REDIS_HOST: redis
   RABBITMQ_HOST: rabbitmq
   GRPC_ADDRESS: 0.0.0.0           # let the other containers call us over gRPC
+  METRICS_PAGES: health,prometheus  # show our numbers to Prometheus (nginx doesn't pass that page on)
 
 services:
 
@@ -103,6 +105,7 @@ services:
     environment:
       RABBITMQ_HOST: rabbitmq
       SMTP_HOST: mailpit
+      METRICS_PAGES: health,prometheus
       # Coding with ./mvnw? Point this at your Mac instead, see docs/DEVELOPMENT.md
       BACKEND_GRPC_TARGET: ${BACKEND_GRPC_TARGET:-dns:///backend:9090}
       SKYFLOW_SITE_URL: ${SKYFLOW_SITE_URL:-http://localhost:3000}   # used for links in emails
@@ -211,6 +214,45 @@ services:
       backend-1:
         condition: service_healthy
 
+  # --- Monitoring (Phase 13): only starts with "--profile monitoring", see monitoring/ ---
+
+  prometheus:
+    image: prom/prometheus:v3.17.0    # collects everyone's numbers every 5 s and saves them
+    container_name: skyflow-prometheus
+    profiles: [monitoring]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
+    ports:
+      - "127.0.0.1:9091:9090"         # only for this computer: there is no login
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - skyflow-prometheus:/prometheus
+    mem_limit: 256m
+
+  grafana:
+    image: grafana/grafana:13.4.1     # draws the charts and sends the warnings
+    container_name: skyflow-grafana
+    profiles: [monitoring]
+    ports:
+      - "127.0.0.1:3001:3000"         # http://localhost:3001, only for this computer
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"   # no login, and visitors can only look
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/skyflow.json
+      GF_SERVER_ROOT_URL: http://localhost:3001
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: mailpit:1025
+      GF_SMTP_FROM_ADDRESS: alerts@skyflow.test
+      GF_SMTP_STARTTLS_POLICY: NoStartTLS
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ./monitoring/grafana:/etc/grafana/provisioning:ro
+    mem_limit: 512m
+    depends_on: [prometheus, mailpit]
+
 volumes:
   skyflow-data:
   skyflow-rabbitmq:
+  skyflow-prometheus:

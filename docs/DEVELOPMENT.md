@@ -47,6 +47,30 @@ The files in [k8s/](../k8s/) explain each part. Passwords are random and exist o
 Stripe test keys come from `backend/.env`. Kubernetes keeps 3 backends *alive*; our own election still
 decides which one runs the background jobs.
 
+## See how it's doing (monitoring)
+
+```bash
+docker compose --profile monitoring up --build
+```
+
+Then open the dashboard at http://localhost:3001. Two more containers run for this:
+
+- **Prometheus** asks every part for its numbers every 5 seconds and saves them for a week.
+- **Grafana** draws them, and sends an email when something is wrong: a part is down, the database is
+  gone, many requests fail, pages are slow, there is no leader, or emails are stuck.
+  The emails land in the fake inbox at http://localhost:8025.
+
+Try it: `docker kill skyflow-db`, and look at the inbox about half a minute later. Repair it with
+`docker start skyflow-db`.
+
+**Find out what happened to one request:** every answer has a header `X-Request-Id`, and the same ID is
+on all log lines of that request: `docker compose logs | grep <the ID>`. (It doesn't follow the email,
+which is sent later by another program.)
+
+**Online** there is no Prometheus: asking for numbers all the time would keep the server awake, and then
+it isn't free any more. Instead, [live-check.yml](../.github/workflows/live-check.yml) tries the live site
+once a day, and GitHub sends an email if that fails. The page with the numbers is switched off there.
+
 ## Put it online
 
 The online version is made to cost almost nothing: it **sleeps when nobody visits**.
@@ -100,7 +124,7 @@ Then `./mvnw spring-boot:run` in `backend/`, `npm run dev` in `frontend/`, and o
 
 | What | Command |
 |---|---|
-| Backend (141 tests, needs Docker) | `./mvnw test` in `backend/` |
+| Backend (146 tests, needs Docker) | `./mvnw test` in `backend/` |
 | Email service (9 tests, needs Docker) | `./mvnw test` in `email-service/` |
 | Frontend (98 tests) | `npm test` in `frontend/` |
 | Whole app in a real browser (Playwright) | `docker compose up --build -d`, then `npm run test:e2e` in `frontend/` (first time: `npx playwright install chromium-headless-shell`) |

@@ -1,0 +1,23 @@
+# Prometheus (Phase 13) visits each address below every 5 seconds, reads its numbers and saves them.
+# It PULLS: our programs only show a page with their current numbers and never have to send anything.
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: backend
+    metrics_path: /actuator/prometheus
+    static_configs:           # each copy by its own name, so we see which one has a problem
+      - targets: ["backend-1:8080", "backend-2:8080", "backend-3:8080"]
+
+  - job_name: email-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["email-service:8081"]
+
+  # RabbitMQ has such a page built in. We only need how many messages are in each queue.
+  - job_name: rabbitmq
+    metrics_path: /metrics/detailed
+    params:
+      family: [queue_coarse_metrics]
+    static_configs:
+      - targets: ["rabbitmq:15692"]

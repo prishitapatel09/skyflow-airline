@@ -1,0 +1,7 @@
+# Load every dashboard file in this folder
+apiVersion: 1
+providers:
+  - name: skyflow
+    type: file
+    options:
+      path: /etc/grafana/provisioning/dashboards

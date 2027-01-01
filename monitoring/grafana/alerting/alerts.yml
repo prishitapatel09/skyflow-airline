@@ -1,0 +1,158 @@
+# The warnings (Phase 13). Every 10 seconds Grafana asks each question below. If the answer stays
+# bad for as long as "for" says, it sends an email. (A short hiccup isn't worth waking someone up.)
+#
+# A: the question, in Prometheus' language. C: when is the answer bad? (lt = less than, gt = greater than)
+apiVersion: 1
+
+contactPoints:
+  - name: email
+    receivers:
+      - uid: email
+        type: email
+        settings:
+          addresses: oncall@skyflow.test   # lands in the fake inbox: http://localhost:8025
+
+policies:
+  - receiver: email
+    group_by: [alertname]
+    group_wait: 5s          # wait this long for similar warnings, and send them as one email
+    group_interval: 30s
+    repeat_interval: 4h     # still broken? Remind me after this
+
+groups:
+  - name: skyflow
+    folder: Skyflow
+    interval: 10s
+    rules:
+      - uid: copy-down
+        title: A part of Skyflow is down
+        for: 30s
+        condition: C
+        noDataState: OK
+        annotations:
+          summary: '{{ $labels.instance }} does not answer. Look at it with: docker compose ps'
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 300, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: 'up{job=~"backend|email-service"}'
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: lt, params: [1] } }] }
+
+      - uid: database-down
+        title: The database is gone
+        for: 20s
+        condition: C
+        noDataState: OK
+        annotations:
+          summary: 'A backend has no connection to the database. Nobody can book. Look at it with: docker compose ps postgres'
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 300, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: 'min(hikaricp_connections)'
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: lt, params: [1] } }] }
+
+      - uid: errors
+        title: Many requests fail
+        for: 30s
+        condition: C
+        noDataState: OK
+        annotations:
+          summary: 'More than 5% of requests failed in the last minute. Search the backend logs for ERROR.'
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 300, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: '100 * (sum(rate(http_server_requests_seconds_count{uri!~"/actuator.*|/api/health",status=~"5.."}[1m])) or vector(0)) / sum(rate(http_server_requests_seconds_count{uri!~"/actuator.*|/api/health"}[1m]))'
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [5] } }] }
+
+      - uid: slow
+        title: Skyflow is slow
+        for: 1m
+        condition: C
+        noDataState: OK
+        annotations:
+          summary: 'The slowest 5% of requests take longer than 1 second. Is the database busy?'
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 300, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: 'histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{uri!~"/actuator.*|/api/health"}[2m])))'
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [1] } }] }
+
+      - uid: no-leader
+        title: There is no leader
+        for: 30s
+        condition: C
+        noDataState: OK
+        annotations:
+          summary: 'No backend runs the background jobs: unpaid seats are not released and no emails go out.'
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 300, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: 'sum(skyflow_leader)'
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: lt, params: [1] } }] }
+
+      - uid: emails-waiting
+        title: Emails are stuck
+        for: 30s
+        condition: C
+        noDataState: OK
+        annotations:
+          summary: 'RabbitMQ does not take our emails. They are safe in the database and go out once it is back.'
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 300, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: 'max(skyflow_emails_waiting)'
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0] } }] }
+
+      - uid: emails-failed
+        title: Emails could not be sent
+        for: 0s
+        condition: C
+        noDataState: OK
+        annotations:
+          summary: 'Some emails failed every retry. They are in the RabbitMQ queue skyflow.email.failed.'
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 300, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: 'sum(rabbitmq_detailed_queue_messages{queue="skyflow.email.failed"})'
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0] } }] }
