@@ -48,6 +48,8 @@ decides which one runs the background jobs.
 
 ## Put it online
 
+**Live: https://skyflow-airline.vercel.app**
+
 The online version is made to cost almost nothing: it **sleeps when nobody visits**.
 
 | Part | Where | When nobody visits |
@@ -57,7 +59,7 @@ The online version is made to cost almost nothing: it **sleeps when nobody visit
 | PostgreSQL | Neon | asleep, data is kept |
 | RabbitMQ | CloudAMQP | always there |
 
-The price: the first visitor waits while the backend starts. Payments use Stripe's test mode, and
+The price: the first visitor waits while the backend starts (measured: 19 and 29 seconds). Payments use Stripe's test mode, and
 emails are switched off (sending real ones needs an own domain).
 
 1. Make free accounts at Azure, Neon, CloudAMQP and Vercel, then run `az login` and `gh auth login`.
