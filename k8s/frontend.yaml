@@ -33,7 +33,10 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 3
           lifecycle:
-            preStop: {sleep: {seconds: 5}}
+            # Before stopping, keep working for 15 s, until the front door has surely forgotten us.
+            # It never sends a booking twice, so a booking that meets a closed copy is a 502.
+            # (5 s was enough on a laptop, but not always on GitHub's slower computers.)
+            preStop: {sleep: {seconds: 15}}
           resources:
             requests: {cpu: 20m, memory: 32Mi}
             limits: {cpu: 500m, memory: 128Mi}

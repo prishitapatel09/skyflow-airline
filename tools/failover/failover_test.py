@@ -123,7 +123,10 @@ class Customer(threading.Thread):
                     self.bookings += 1
                 else:
                     call("GET", f"{SITE}/api/flights/{self.flight_id}")
-            except (urllib.error.URLError, OSError) as error:
+            except urllib.error.HTTPError as error:
+                # The start of the answer shows who sent it: nginx, the front door or the backend
+                self.errors.append(f"{what}: {error}: {error.read(200).decode(errors='replace')}")
+            except OSError as error:
                 self.errors.append(f"{what}: {error}")
             self.times.append(time.time() - start)
             time.sleep(0.1)
