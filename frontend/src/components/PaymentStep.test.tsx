@@ -109,6 +109,23 @@ describe('payment step', () => {
     expect(getBooking).not.toHaveBeenCalled()
   })
 
+  it('tells people to use the test card, before the card fields and again after a real card', async () => {
+    confirmPayment.mockResolvedValue({
+      error: {
+        type: 'card_error',
+        decline_code: 'test_mode_live_card',
+        message: 'Your card was declined. Your request was in test mode, but used a non test card.',
+      },
+    })
+    await renderCardForm()
+    expect(screen.getByRole('note', { name: 'Test card' })).toHaveTextContent('4242 4242 4242 4242')
+
+    fireEvent.click(payButton()!)
+    await settle()
+
+    expect(screen.getByRole('alert')).toHaveTextContent('That’s not the test card. Please use 4242 4242 4242 4242.')
+  })
+
   it('charges only ONCE when Pay is double-clicked', async () => {
     const answer = deferred<object>()
     confirmPayment.mockReturnValue(answer.promise)

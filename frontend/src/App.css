@@ -969,8 +969,25 @@ button:focus-visible {
   border-top: 1px solid #e3e9f0;
 }
 
-.card-form .hint {
-  margin: 12px 0 0;
+.test-card {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid #f0d9a8;
+  border-radius: 12px;
+  background: #fdf3e1;
+  color: #6b4500;
+}
+
+.test-card p {
+  margin: 0;
+}
+
+.test-card p + p {
+  margin-top: 6px;
+}
+
+.test-card-number {
+  white-space: nowrap;
 }
 
 .payment-waiting {

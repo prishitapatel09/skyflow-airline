@@ -292,8 +292,13 @@ function CardForm({ amount, releasing, onRelease, onSubmitting, onDeclined, onCh
     busy.current = false
     setSubmitting(false)
     if (error) {
-      // card_error / validation_error messages are written for customers ("Your card was declined.")
-      onDeclined(error.message ?? 'The payment did not go through. Please try again.')
+      // card_error / validation_error messages are written for customers ("Your card was declined."),
+      // except this one: Stripe explains a real card in test mode to developers
+      onDeclined(
+        error.decline_code === 'test_mode_live_card' || error.message?.includes('test mode')
+          ? `That’s not the test card. Please use ${TEST_CARD}. You weren’t charged.`
+          : (error.message ?? 'The payment did not go through. Please try again.'),
+      )
     } else {
       onCharged()
     }
@@ -301,8 +306,18 @@ function CardForm({ amount, releasing, onRelease, onSubmitting, onDeclined, onCh
 
   return (
     <form className="card-form" onSubmit={pay}>
-      <PaymentElement />
-      <p className="hint">Test mode: use card 4242 4242 4242 4242, any future date and any CVC. No real money moves.</p>
+      {/* Above the card fields: below them, people had typed in their own card before they saw it */}
+      <div className="test-card" role="note" aria-label="Test card">
+        <p>
+          <strong>Don’t use a real card. This is a demo, and no real money moves.</strong>
+        </p>
+        <p>
+          Use this test card: <strong className="test-card-number">{TEST_CARD}</strong> · Expiry <strong>12/30</strong> ·
+          CVC <strong>123</strong> · ZIP <strong>02115</strong>
+        </p>
+      </div>
+      {/* No "Link": it offers people their own saved cards */}
+      <PaymentElement options={{ wallets: { link: 'never' } }} />
       <div className="button-row payment-buttons">
         <button type="button" className="link-button" onClick={onRelease} disabled={submitting || releasing}>
           {releasing ? 'Releasing…' : 'Cancel and release seats'}
@@ -314,6 +329,9 @@ function CardForm({ amount, releasing, onRelease, onSubmitting, onDeclined, onCh
     </form>
   )
 }
+
+/** Stripe's own card for testing. It works like a real one, but no money moves. */
+const TEST_CARD = '4242 4242 4242 4242'
 
 /** Make Stripe's iframe look like the rest of Skyflow. */
 const appearance = {
